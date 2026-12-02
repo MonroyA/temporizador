@@ -1,0 +1,15 @@
+{
+    "version":  "1.2.25",
+    "n":  1,
+    "archivos":  [
+                     {
+                         "nombre":  "anuncios.js",
+                         "sha256":  "7d7dddf1df3abf0529ea49a4866a4725c1f0a9d267545d1130bc1b6936ea7b21"
+                     },
+                     {
+                         "nombre":  "escritorio.html",
+                         "sha256":  "911d858d22a15149ab6b870f7f33f598895bcc7059860c6a15538a99e8a10f3f"
+                     }
+                 ],
+    "fecha":  "2026-12-02T12:17:49"
+}
