@@ -880,10 +880,10 @@
   $('vQuitar').addEventListener('click', () => {
     const m = enPantalla();
     if (!m) return;
-    const prev = S().anuncioPrev;
-    if (prev && prev.take === m.take) Timer.actions.quitarAnuncio();
-    else patchTake(m.take, { playing: false });
+    quitarVideoSuave(m);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch { /* sin vibración */ }
   });
+  setInterval(() => terminarSalidas(2500), 1000); // respaldo por si MeDios no lo terminó
 
   // ---- Pintar ----
   let firmaLista = '';
