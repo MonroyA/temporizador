@@ -1662,6 +1662,38 @@ const Timer = (() => {
     },
     // A qué salidas van los archivos (Controles: Enviar y ANUNCIO).
     // Lista de videos de YouTube guardada (pestaña «Videos» del control del teléfono).
+    // Fuentes agregadas en Output › + Agregar (como en OBS): captura de pantalla, audio, cámara, navegador.
+    setFuentes(list) {
+      const l = (Array.isArray(list) ? list : []).filter((x) => x && /^[a-z0-9]{4,24}$/.test(x.id) && ['pantalla', 'audio', 'video', 'web', 'archivo'].includes(x.tipo)).slice(0, 60)
+        .map((x) => ({ ...x, nombre: String(x.nombre || '').slice(0, 60) }));
+      save({ fuentes: l });
+    },
+    // Audio de cada fuente (Output › mezclador): nivel en dB (-60…0), silencio y ecualizador.
+    setAudioFuente(key, patch) {
+      const a = { ...(state.audioFuentes || {}) };
+      const cur = { db: 0, mute: false, eq: { g: 0, m: 0, a: 0 }, ...(a[key] || {}) };
+      const n = { ...cur, ...patch };
+      n.db = Math.max(-60, Math.min(0, Number(n.db) || 0));
+      n.mute = !!n.mute;
+      n.eq = { g: 0, m: 0, a: 0, ...(n.eq || {}) };
+      for (const k of ['g', 'm', 'a']) n.eq[k] = Math.max(-12, Math.min(12, Number(n.eq[k]) || 0));
+      const plano = n.db === 0 && !n.mute && !n.eq.g && !n.eq.m && !n.eq.a;
+      if (plano) delete a[key]; else a[key] = n;
+      save({ audioFuentes: a });
+    },
+    // Tipografía de la letra de cada canto (Letras › Aa): { idDelCanto: 'Nombre de la fuente' }.
+    setLetraFuentes(mapa) {
+      const m = {};
+      for (const [k, v] of Object.entries(mapa && typeof mapa === 'object' ? mapa : {})) if (/^[\w-]{1,40}$/.test(k) && v) m[k] = String(v).slice(0, 80);
+      save({ letraFuentes: m });
+    },
+    // Nombre propio de una fuente detectada (doble clic en su nombre). '' = el de siempre.
+    setNombreFuente(key, nombre) {
+      const n = { ...(state.nombresFuentes || {}) };
+      nombre = String(nombre || '').trim().slice(0, 60);
+      if (nombre) n[key] = nombre; else delete n[key];
+      save({ nombresFuentes: n });
+    },
     setVideoLista(list) {
       const l = (Array.isArray(list) ? list : []).filter((x) => x && /^[\w-]{11}$/.test(x.yt)).slice(0, 200)
         .map((x) => ({ yt: x.yt, name: String(x.name || '').slice(0, 120), dur: Math.max(0, Math.round(Number(x.dur) || 0)) }));
@@ -2205,6 +2237,76 @@ function ytSync(p, m, sound, tol) {
     } else if (!p.isMuted()) p.mute();
   } catch { /* reproductor ocupado */ }
 }
+// ---- Quitar un video con salida suave ----
+// «Quitar» no corta: marca el video con «saliendo» (la hora). Durante SALIDA_VIDEO_MS las pantallas se
+// desvanecen y el volumen baja poco a poco; al terminar, MeDios lo quita de verdad (terminarSalidas).
+const SALIDA_VIDEO_MS = 2500;
+function salidaFactor(m) {
+  if (!m || !m.saliendo) return 1;
+  const k = Math.min(1, Math.max(0, (Timer.now() - Number(m.saliendo)) / SALIDA_VIDEO_MS));
+  return Math.cos(k * Math.PI / 2); // baja suave al principio y se apaga del todo al final
+}
+function conSalida(sound, m) {
+  if (!sound || !m || !m.saliendo) return sound;
+  return { ...sound, volume: (sound.volume == null ? 1 : sound.volume) * salidaFactor(m) };
+}
+// ---- Mezclador (Output): ajustes de audio de cada fuente ----
+// La clave de la fuente que suena en una salida: la fuente agregada, la cámara o el archivo.
+function claveAudio(m) { return !m ? '' : m.fuenteKey || (m.kind === 'camera' ? 'cam:' + m.deviceId : 'file:' + m.id); }
+function ajusteAudio(m) {
+  const a = (Timer.state.audioFuentes || {})[claveAudio(m)];
+  return { db: 0, mute: false, eq: { g: 0, m: 0, a: 0 }, ...(a || {}), eq: { g: 0, m: 0, a: 0, ...((a && a.eq) || {}) } };
+}
+// Aplica el nivel y el silencio de la fuente al volumen de la salida.
+function conMezcla(sound, m) {
+  if (!sound || !m) return sound;
+  const a = ajusteAudio(m);
+  if (!a.mute && !a.db) return sound;
+  return { ...sound, volume: a.mute ? 0 : (sound.volume == null ? 1 : sound.volume) * Math.pow(10, a.db / 20) };
+}
+// Ecualizador de 3 bandas (graves 120 Hz, medios 1 kHz, agudos 6 kHz) para un elemento o una señal.
+// Una vez conectado, el sonido sale por el AudioContext (que sigue la salida de audio elegida).
+function ecualizador(origen) {
+  const ctx = new AudioContext();
+  const src = origen instanceof MediaStream ? ctx.createMediaStreamSource(origen) : ctx.createMediaElementSource(origen);
+  const g = ctx.createBiquadFilter(); g.type = 'lowshelf'; g.frequency.value = 120;
+  const md = ctx.createBiquadFilter(); md.type = 'peaking'; md.frequency.value = 1000; md.Q.value = 0.9;
+  const ag = ctx.createBiquadFilter(); ag.type = 'highshelf'; ag.frequency.value = 6000;
+  const vol = ctx.createGain();
+  src.connect(g); g.connect(md); md.connect(ag); ag.connect(vol); vol.connect(ctx.destination);
+  return {
+    ctx, vol,
+    poner(eq) { g.gain.value = eq.g || 0; md.gain.value = eq.m || 0; ag.gain.value = eq.a || 0; },
+    salida(deviceId) {
+      if (this._sink === deviceId || typeof ctx.setSinkId !== 'function') return;
+      this._sink = deviceId;
+      ctx.setSinkId(!deviceId || deviceId === 'default' ? '' : deviceId).catch(() => {});
+    },
+  };
+}
+function quitarVideoSuave(m) {
+  if (!m || m.saliendo) return;
+  const updates = {};
+  slotsOf(Timer.state).forEach((x, i) => { if (x.source === 'media' && x.media && x.media.take === m.take) updates[i] = { media: { ...x.media, saliendo: Timer.now() } }; });
+  if (Object.keys(updates).length) Timer.actions.setSlots(updates);
+}
+// Lo llama MeDios (y el teléfono de respaldo, con «extra» ms de gracia): quita los videos que ya salieron.
+function terminarSalidas(extra) {
+  const s = Timer.state;
+  const vistos = new Set();
+  slotsOf(s).forEach((x) => {
+    const m = x && x.source === 'media' && x.media;
+    if (!m || !m.saliendo || vistos.has(m.take) || Timer.now() < Number(m.saliendo) + SALIDA_VIDEO_MS + (extra || 0)) return;
+    vistos.add(m.take);
+    const prev = s.anuncioPrev;
+    if (prev && prev.take === m.take) Timer.actions.quitarAnuncio();
+    else {
+      const updates = {};
+      slotsOf(s).forEach((y, i) => { if (y.source === 'media' && y.media && y.media.take === m.take) updates[i] = { media: { ...y.media, playing: false, saliendo: 0, offset: mediaPosition(y.media) } }; });
+      Timer.actions.setSlots(updates);
+    }
+  });
+}
 // Vigía de un Video Web: si debería avanzar y lleva más de 5 s «cargando» TENIENDO video bajado
 // por delante (no es el internet: es YouTube frenando), llama a reparar() — como mucho cada 30 s.
 function ytVigia(p, quiere, reparar) {
@@ -2288,6 +2390,7 @@ const YT_ERRORES = { 2: 'el enlace no es válido', 5: 'el video no se puede repr
 function liveStream(src) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('sin cámara'));
   if (src.deviceId === PPT_ID) return pptStream();
+  if (src.fuente) return fuenteStream(src.fuente);
   return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: src.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
 }
 const PPT_ID = 'ppt';
@@ -2297,6 +2400,36 @@ function desktopBridge() {
   try { if (window.parent && window.parent.desktop) return window.parent.desktop; } catch { /* otro origen */ }
   try { if (window.top && window.top.desktop) return window.top.desktop; } catch { /* otro origen */ }
   return null;
+}
+// Señal de una fuente agregada (Output › + Agregar).
+async function fuenteStream(f) {
+  const md = navigator.mediaDevices;
+  if (f.tipo === 'video') {
+    const alto = Number(f.alto) || 1080;
+    return md.getUserMedia({ video: { deviceId: { exact: f.deviceId }, width: { ideal: Math.round(alto * 16 / 9) }, height: { ideal: alto }, frameRate: { ideal: 30 } }, audio: false });
+  }
+  if (f.tipo === 'pantalla') {
+    const b = desktopBridge();
+    if (!b || !b.capturas) throw new Error('Solo en el PC');
+    // Las ventanas cambian de número al reabrirse: se busca la misma, o una con el mismo nombre.
+    const list = await b.capturas(false);
+    const nom = (x) => String(x || '').toLowerCase();
+    const s = list.find((x) => x.id === f.captura) || (f.esPantalla ? list.find((x) => x.pantalla && x.display === f.display) : null)
+      || list.find((x) => nom(x.name) === nom(f.ventana)) || list.find((x) => f.ventana && nom(x.name).includes(nom(f.ventana).split(' - ').pop()));
+    if (!s) throw Object.assign(new Error('La ventana no está abierta'), { code: 'nowin' });
+    return md.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: s.id, maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } } });
+  }
+  if (f.tipo === 'audio') {
+    if (f.entrada === 'sistema') {
+      // Todo el sonido de la PC (como «Captura de salida de audio» de OBS). Windows lo da junto con
+      // la pantalla: se pide y se descarta la imagen.
+      const st = await md.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop' } }, video: { mandatory: { chromeMediaSource: 'desktop', maxWidth: 16, maxHeight: 16, maxFrameRate: 1 } } });
+      st.getVideoTracks().forEach((t) => { t.stop(); st.removeTrack(t); });
+      return st;
+    }
+    return md.getUserMedia({ audio: { deviceId: { exact: f.entrada }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+  }
+  throw new Error('Fuente sin señal');
 }
 async function pptStream() {
   const b = desktopBridge();
