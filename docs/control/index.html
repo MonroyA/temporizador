@@ -238,13 +238,45 @@
   .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 8px 16px 0; }
   @media (max-width: 380px) { .hms input { width: 40px; } .row { gap: 8px; } }
   /* Pestañas Temporizador | Videos */
-  .vtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 12px; padding: 2px; border-radius: 9px; background: var(--fill); }
+  .vtabs { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 2px; margin-top: 12px; padding: 2px; border-radius: 9px; background: var(--fill); }
   .vtabs button { border: 0; border-radius: 7px; padding: 7px 0; background: none; color: var(--text); font: 500 14px var(--font); cursor: pointer; transition: background .25s, box-shadow .25s; }
   .vtabs button.on { background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.12); }
   @media (prefers-color-scheme: dark) { .vtabs button.on { background: #636366; } }
   #vistaVideos { display: none; animation: vIn .35s var(--ease) both; }
   body.ver-videos #vistaVideos { display: block; }
   body.ver-videos main > :not(header):not(#vistaVideos):not(dialog) { display: none !important; }
+  /* Presentación de PowerPoint (pestaña «Presentación») */
+  #vistaPpt { display: none; animation: vIn .35s var(--ease) both; }
+  body.ver-ppt #vistaPpt { display: block; }
+  body.ver-ppt main > :not(header):not(#vistaPpt):not(dialog) { display: none !important; }
+  .ppt-card { margin-top: 18px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
+  .ppt-card.vivo { box-shadow: 0 0 0 1.5px rgba(255,59,48,.55), var(--shadow); }
+  .ppt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+  .ppt-head b { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ppt-num { flex: none; font: 600 14px var(--font); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ppt-img { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; touch-action: pan-y; }
+  .ppt-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .3s ease; }
+  .ppt-img img.entra { animation: pptIn .32s var(--ease) both; }
+  .ppt-img .ppt-negro { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.82); color: rgba(255,255,255,.8); font: 600 14px var(--font); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s linear .3s; }
+  .ppt-img .ppt-negro.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .ppt-vacio { display: grid; place-items: center; text-align: center; padding: 18px; position: absolute; inset: 0; color: rgba(255,255,255,.75); font-size: 14px; line-height: 1.4; }
+  @keyframes pptIn { from { opacity: .3; transform: scale(.985); } }
+  .ppt-nav { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
+  .ppt-nav button { border: 0; border-radius: 14px; padding: 20px 0; font: 600 18px var(--font); cursor: pointer; color: var(--text); background: var(--fill); transition: transform .12s, background .25s, opacity .25s; -webkit-tap-highlight-color: transparent; }
+  .ppt-nav button:active { transform: scale(.96); }
+  .ppt-nav #pptSig { background: linear-gradient(135deg, #46b5ac, #2a7f79); color: #fff; box-shadow: 0 10px 24px -8px rgba(65,172,164,.7); }
+  .ppt-nav button:disabled, .ppt-mas button:disabled { opacity: .4; pointer-events: none; }
+  .ppt-mas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .ppt-mas button { border: 0; border-radius: 12px; padding: 11px 4px; font: 600 13.5px var(--font); cursor: pointer; color: var(--text); background: var(--fill); transition: transform .12s, background .25s; }
+  .ppt-mas button:active { transform: scale(.96); }
+  .ppt-mas button.on { background: rgba(255,255,255,.9); color: #000; }
+  .ppt-mas #pptFin { color: var(--red); }
+  .ppt-sigue { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .ppt-sigue img { width: 112px; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 7px; background: #000; flex: none; }
+  .ppt-sigue span { color: var(--muted); font-size: 13px; }
+  .ppt-empezar { width: 100%; margin-top: 12px; border: 0; border-radius: 14px; padding: 16px 0; font: 600 17px var(--font); color: #fff; cursor: pointer; background: linear-gradient(135deg, #46b5ac, #2a7f79); box-shadow: 0 10px 24px -8px rgba(65,172,164,.7); transition: transform .12s; }
+  .ppt-empezar:active { transform: scale(.97); }
+  .ppt-empezar[hidden], .ppt-sigue[hidden], .ppt-nav[hidden], .ppt-mas[hidden] { display: none; }
   @keyframes vIn { from { opacity: 0; transform: translateY(8px); } }
   .vvivo { margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1.5px rgba(255,59,48,.55), var(--shadow); }
   .vvivo[hidden] { display: none; }
@@ -378,6 +410,7 @@
     <nav class="vtabs" aria-label="Qué controlar">
       <button type="button" data-vista="timer" class="on">Temporizador</button>
       <button type="button" data-vista="videos">Videos</button>
+      <button type="button" data-vista="ppt">Presentación</button>
     </nav>
   </header>
 
@@ -406,6 +439,19 @@
       <div class="row"><span>Salida</span><select id="vSalida" class="vsel"></select></div>
       <div class="row vvol"><button type="button" data-vol="-5" aria-label="Bajar volumen">−</button><input type="range" id="vVol" min="0" max="100" step="1"><button type="button" data-vol="5" aria-label="Subir volumen">+</button><span id="vVolV" class="val">100%</span></div>
     </div>
+  </section>
+
+  <!-- Presentación de PowerPoint en la PC de MeDios (videos-control.js) -->
+  <section id="vistaPpt">
+    <div class="ppt-card" id="pptCard">
+      <div class="ppt-head"><span class="vlive" id="pptVivo" hidden>En vivo</span><b id="pptNombre">Presentación</b><span class="ppt-num" id="pptNum"></span></div>
+      <div class="ppt-img" id="pptImg"><img id="pptFoto" alt="" hidden><div class="ppt-vacio" id="pptVacio">Buscando PowerPoint…</div><div class="ppt-negro" id="pptNegroTapa">Pantalla en negro</div></div>
+      <button type="button" class="ppt-empezar" id="pptEmpezar" hidden>▶ Empezar presentación</button>
+      <div class="ppt-nav" id="pptNav"><button type="button" id="pptAnt" aria-label="Anterior">‹ Anterior</button><button type="button" id="pptSig" aria-label="Siguiente">Siguiente ›</button></div>
+      <div class="ppt-mas" id="pptMas"><button type="button" id="pptInicio">⟲ Inicio</button><button type="button" id="pptNegro">Negro</button><button type="button" id="pptFin">Terminar</button></div>
+      <div class="ppt-sigue" id="pptSigue" hidden><img id="pptSigueImg" alt=""><span>Sigue</span></div>
+    </div>
+    <p class="note">Controla el PowerPoint que está abierto en la PC de MeDios. También puedes deslizar la imagen a los lados.</p>
   </section>
 
   <section id="preview">
@@ -816,16 +862,20 @@
   const KEY = 'medios-control-vista';
   function vista(v) {
     document.body.classList.toggle('ver-videos', v === 'videos');
+    document.body.classList.toggle('ver-ppt', v === 'ppt');
     document.querySelectorAll('[data-vista]').forEach((b) => b.classList.toggle('on', b.dataset.vista === v));
     if (!document.documentElement.classList.contains('embed')) try { localStorage.setItem(KEY, v); } catch { /* sin almacenamiento */ }
     // El color de la barra del teléfono acompaña al estilo de cada pestaña.
-    if ($('vlogoTag')) $('vlogoTag').textContent = v === 'videos' ? 'Videos' : 'Control';
+    if ($('vlogoTag')) $('vlogoTag').textContent = v === 'videos' ? 'Videos' : v === 'ppt' ? 'Presentación' : 'Control';
     if (v === 'videos') pintar(true);
+    if (v === 'ppt' && window.__ppt) window.__ppt.abrir();
   }
   document.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => vista(b.dataset.vista)));
   let inicial = 'timer';
   try { inicial = localStorage.getItem(KEY) || (location.hash === '#videos' ? 'videos' : 'timer'); } catch { /* sin almacenamiento */ }
   if (location.hash === '#videos') inicial = 'videos';
+  if (location.hash === '#ppt') inicial = 'ppt';
+  if (!['timer', 'videos', 'ppt'].includes(inicial)) inicial = 'timer';
   if (document.documentElement.classList.contains('embed')) inicial = 'timer'; // dentro de MeDios: el temporizador
 
   // ---- La lista guardada (vive en MeDios: state.videoLista) ----
@@ -1119,6 +1169,62 @@
   Timer.onChange(() => { if (document.body.classList.contains('ver-videos')) pintar(false); });
   // Para revisar desde la consola (no cambia nada).
   window.__videosControl = { get player() { return player; }, get listo() { return listo; } };
+  // ---- Presentación de PowerPoint (pestaña «Presentación») ----
+  // MeDios la maneja por COM y pone cómo va en state.ppt; aquí solo se mandan órdenes.
+  if ($('vistaPpt')) {
+    const P = () => S().ppt || null;
+    const orden = (cmd, arg) => { Timer.actions.pptOrden(cmd, arg); if (navigator.vibrate) try { navigator.vibrate(8); } catch { /* sin vibración */ } };
+    let mirando = null;
+    let fotoAnt = '';
+    let pedidoAt = 0;
+    const pintarPpt = () => {
+      const e = P();
+      const hay = !!(e && e.abierta && e.total);
+      const vivo = hay && e.enVivo; // e.fin: la pantalla negra de «Fin de la presentación»
+      const viejo = Date.now() - pedidoAt < 3000 && (!e || !e.abierta); // recién pedido: aún buscando
+      $('pptCard').classList.toggle('vivo', vivo);
+      $('pptVivo').hidden = !vivo;
+      $('pptNombre').textContent = hay ? String(e.nombre || 'Presentación').replace(/\.(pptx?|ppsx?|odp)$/i, '') : 'Presentación';
+      $('pptNum').textContent = hay && e.actual ? e.actual + ' / ' + e.total : vivo && e.fin ? 'Fin' : '';
+      const foto = hay && !(vivo && e.fin) ? e.img || '' : '';
+      $('pptFoto').hidden = !foto;
+      if (foto && foto !== fotoAnt) { const im = $('pptFoto'); im.src = foto; im.classList.remove('entra'); void im.offsetWidth; im.classList.add('entra'); }
+      fotoAnt = foto;
+      $('pptVacio').hidden = !!foto;
+      $('pptVacio').textContent = !Timer.online && !e ? 'Conectando con MeDios…'
+        : !e || !e.abierta ? (viejo ? 'Buscando PowerPoint…' : 'Abre la presentación en PowerPoint en la PC de MeDios.')
+        : !e.total ? 'La presentación no tiene diapositivas.' : vivo && e.fin ? 'Fin de la presentación' : 'Cargando la diapositiva…';
+      $('pptNegroTapa').classList.toggle('on', vivo && !!e.negro);
+      $('pptEmpezar').hidden = !hay || vivo;
+      $('pptEmpezar').textContent = '▶ Empezar presentación';
+      $('pptNav').hidden = !hay;
+      $('pptMas').hidden = !vivo;
+      $('pptAnt').disabled = !hay || (!vivo && e.actual <= 1);
+      $('pptSig').disabled = !hay || (vivo ? !!e.fin : e.actual >= e.total);
+      $('pptNegro').classList.toggle('on', vivo && !!e.negro);
+      $('pptNegro').textContent = vivo && e.negro ? 'Quitar negro' : 'Negro';
+      $('pptSigue').hidden = !(hay && e.sigue && !(vivo && e.fin));
+      if (hay && e.sigue && $('pptSigueImg').src !== e.sigue) $('pptSigueImg').src = e.sigue;
+    };
+    // Mientras la pestaña esté a la vista, MeDios revisa la presentación cada segundo.
+    const ver = () => { pedidoAt = Date.now(); Timer.actions.pptOrden('ver'); setTimeout(pintarPpt, 3100); };
+    window.__ppt = {
+      abrir() { ver(); pintarPpt(); clearInterval(mirando); mirando = setInterval(() => { if (document.body.classList.contains('ver-ppt') && !document.hidden) ver(); }, 20000); },
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.classList.contains('ver-ppt')) ver(); });
+    $('pptSig').addEventListener('click', () => orden('sig'));
+    $('pptAnt').addEventListener('click', () => orden('ant'));
+    $('pptInicio').addEventListener('click', () => orden('inicio'));
+    $('pptNegro').addEventListener('click', () => orden('negro'));
+    $('pptFin').addEventListener('click', () => { if (confirm('¿Terminar la presentación?')) orden('terminar'); });
+    $('pptEmpezar').addEventListener('click', () => orden('empezar', 'actual'));
+    // Deslizar la imagen: a la izquierda = siguiente; a la derecha = anterior.
+    let x0 = null;
+    $('pptImg').addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    $('pptImg').addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 45 && P() && P().abierta) orden(dx < 0 ? 'sig' : 'ant'); });
+    $('pptImg').addEventListener('pointercancel', () => { x0 = null; });
+    Timer.onChange(() => { if (document.body.classList.contains('ver-ppt')) pintarPpt(); });
+  }
   vista(inicial);
 })();
 
