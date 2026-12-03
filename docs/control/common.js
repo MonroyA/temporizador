@@ -1694,6 +1694,14 @@ const Timer = (() => {
       if (nombre) n[key] = nombre; else delete n[key];
       save({ nombresFuentes: n });
     },
+    // Presentación de PowerPoint (desde el teléfono): sig, ant, inicio, ir (arg = número), negro,
+    // empezar, terminar o ver (solo pedir cómo va). Van en una lista de las últimas órdenes para que
+    // dos toques seguidos no se junten en uno; MeDios hace cada una una sola vez (por su id).
+    pptOrden(cmd, arg) {
+      const o = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), cmd: String(cmd), arg: arg == null ? '' : String(arg), at: now() };
+      const l = (Array.isArray(state.pptOrdenes) ? state.pptOrdenes : []).filter((x) => x && now() - (Number(x.at) || 0) < 20000).slice(-9);
+      save({ pptOrdenes: [...l, o] });
+    },
     setVideoLista(list) {
       const l = (Array.isArray(list) ? list : []).filter((x) => x && /^[\w-]{11}$/.test(x.yt)).slice(0, 200)
         .map((x) => ({ yt: x.yt, name: String(x.name || '').slice(0, 120), dur: Math.max(0, Math.round(Number(x.dur) || 0)) }));
