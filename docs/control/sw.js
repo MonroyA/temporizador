@@ -1,5 +1,5 @@
 // App de control de MeDios (generado por herramientas/armar-control.js).
-const CACHE = 'medios-control-079f820d22';
+const CACHE = 'medios-control-58f9d56ac4';
 const ARCHIVOS = ["./","index.html","common.js","manifest.webmanifest","control-icon-192.png","control-icon-512.png","control-apple-touch-icon.png"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
