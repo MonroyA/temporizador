@@ -1,0 +1,15 @@
+{
+    "version":  "1.2.28",
+    "n":  1,
+    "archivos":  [
+                     {
+                         "nombre":  "anuncios.js",
+                         "sha256":  "1286969df3589d02b6a80ce644b0f595861ee597ffae2f3133083156134e54a8"
+                     },
+                     {
+                         "nombre":  "pantalla.html",
+                         "sha256":  "2be48ed11755c7de63bd374e85bfe5f14b2a378c84eacdf49cd1cf29db9e6a36"
+                     }
+                 ],
+    "fecha":  "2026-12-03T19:29:19"
+}
