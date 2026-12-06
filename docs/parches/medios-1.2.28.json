@@ -1,6 +1,6 @@
 {
     "version":  "1.2.28",
-    "n":  1,
+    "n":  2,
     "archivos":  [
                      {
                          "nombre":  "anuncios.js",
@@ -9,7 +9,19 @@
                      {
                          "nombre":  "pantalla.html",
                          "sha256":  "2be48ed11755c7de63bd374e85bfe5f14b2a378c84eacdf49cd1cf29db9e6a36"
+                     },
+                     {
+                         "nombre":  "escritorio.html",
+                         "sha256":  "3fcbcbf235ee48b2258ee3559df88fc83951687d8c7637194cfd7d111d112029"
+                     },
+                     {
+                         "nombre":  "medios-sol.png",
+                         "sha256":  "41c19f44e4a9e94216406bd415760ddb251fd8e09afa4d41fb0ad1b7d21dd223"
+                     },
+                     {
+                         "nombre":  "medios-aguila.png",
+                         "sha256":  "2611dcdb3431bade99ab458df382f0bfd1f1c78612305eb2c848a711947a671b"
                      }
                  ],
-    "fecha":  "2026-12-03T19:29:19"
+    "fecha":  "2026-12-05T23:07:25"
 }
