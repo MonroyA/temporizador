@@ -1,0 +1,15 @@
+{
+    "version":  "1.2.29",
+    "n":  1,
+    "archivos":  [
+                     {
+                         "nombre":  "escritorio.html",
+                         "sha256":  "a1d3c50086f0b9f2ba7699c974414012cb82f9dc4e840fcf7156469bae661bda"
+                     },
+                     {
+                         "nombre":  "mapa.js",
+                         "sha256":  "4aaac9ee823d6044d0afa16d19799eaf8da94f4d695cc7fb4814c53e64d6b37f"
+                     }
+                 ],
+    "fecha":  "2026-12-06T17:07:54"
+}
