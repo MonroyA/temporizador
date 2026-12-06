@@ -2015,7 +2015,8 @@ function effectiveScreen(s, key) {
     return copy.mode === 'lyrics' && typeof own === 'boolean' ? { ...copy, nextLyric: own } : copy;
   }
   if (i === FONDO) return { ...main, mode: 'empty', layout: 0, media: null, background: fondoBackground(s), transparent: true };
-  const slot = i >= 0 ? slotsOf(s)[i] : {};
+  // (Una salida agregada con «+» aún no existe mientras llega el estado: vacía, sin fallar.)
+  const slot = (i >= 0 && slotsOf(s)[i]) || {};
   // La 2ª fuente («Fondo») ya no existe: el fondo de la letra se elige en Letras.
   const background = null;
   const transparent = !!slot.transparent;
