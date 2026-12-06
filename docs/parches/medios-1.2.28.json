@@ -1,18 +1,18 @@
 {
     "version":  "1.2.28",
-    "n":  3,
+    "n":  4,
     "archivos":  [
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "2d262815871c252ec29053beb41f4881739410f007d29804c3a6f1f356ecab3f"
+                         "sha256":  "0e698d30e2ebeca89b860ff6ed55a48cb75a7a8ef68e381908b60aa2d76dd981"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "54cf74ac3f28dabf8bffec69e288013e1392be607f01b7e22fc09dadf17d1621"
+                         "sha256":  "00fde46347c548321fc053de121e648475fbcbcfcc1f483787755fbfc007d1bd"
                      },
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "a5b8f1c7a3ca84b2d159f40d6babee2550eae3c1444cc2c2c0620b3d760839e5"
+                         "sha256":  "77eafea661efc69cb9f831e6c334b445da891f2a6a5a1626995cfb1eaf6a471f"
                      },
                      {
                          "nombre":  "control.html",
@@ -27,5 +27,5 @@
                          "sha256":  "2611dcdb3431bade99ab458df382f0bfd1f1c78612305eb2c848a711947a671b"
                      }
                  ],
-    "fecha":  "2026-12-05T23:33:16"
+    "fecha":  "2026-12-06T00:03:15"
 }
