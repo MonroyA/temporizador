@@ -811,7 +811,10 @@
       : '';
   });
 
+  // Incrustado en la ventana principal y escondido: no se dibuja; se revisa 3 veces por segundo.
+  const escondido = () => { try { const f = window.frameElement; return !!f && !f.getClientRects().length; } catch { return false; } };
   function frame() {
+    if (escondido()) { setTimeout(() => requestAnimationFrame(frame), 300); return; }
     const s = Timer.state;
     const c = Timer.compute();
     const idle = !c || s.status === 'idle';
