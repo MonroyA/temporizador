@@ -1,15 +1,19 @@
 {
     "version":  "1.2.29",
-    "n":  1,
+    "n":  2,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "a1d3c50086f0b9f2ba7699c974414012cb82f9dc4e840fcf7156469bae661bda"
+                         "sha256":  "0cfa0cf2381f2a0b1275512c2b7a88e4b80a15e0d71f7ea720397692d2af1c32"
                      },
                      {
                          "nombre":  "mapa.js",
-                         "sha256":  "4aaac9ee823d6044d0afa16d19799eaf8da94f4d695cc7fb4814c53e64d6b37f"
+                         "sha256":  "164d3313e8cb5a15f5be4067b22603e371ae17f45c150d70899c6be0afd65aaa"
+                     },
+                     {
+                         "nombre":  "anuncios.js",
+                         "sha256":  "f7d3f86a446e20eabda2d1cc75bff53b0e63e230a51ebdb855186159ec6f2cd6"
                      }
                  ],
-    "fecha":  "2026-12-06T17:07:54"
+    "fecha":  "2026-12-06T17:18:06"
 }
