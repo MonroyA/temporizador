@@ -184,6 +184,8 @@ tr:last-child td{border-bottom:0}
         <text class="ds" x="1010" y="597">salida principal → bocinas</text>
       </svg>
       <figcaption>El ATEM no va conectado a la red: se maneja con sus botones. Lo nuevo va en rosa.</figcaption>
+      <button type="button" class="map-full" id="mapFull" title="Ver el mapa en pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Pantalla completa</span></button>
+      <div class="map-gira" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="9" height="16" rx="2"/><path d="M19 13a5 5 0 0 1-5 5M17 20l-3-2 3-2"/></svg>Desliza o gira el teléfono</div>
     </figure>
   </div>
 </section>
@@ -265,7 +267,71 @@ tr:last-child td{border-bottom:0}
   }
 }
 </script>
+<script>
+// Pantalla completa del mapa, para PC, iPad y teléfono (Esc o «Salir» para volver).
+// - PC y iPad: pantalla completa real (también la de Safari, con prefijo webkit).
+// - iPhone (no la permite): el mapa ocupa toda la vista del navegador.
+// - Teléfono vertical: el mapa queda a un tamaño legible y se desliza de lado; se sugiere girarlo.
+{
+  const fig = document.querySelector('figure.map'), b = document.getElementById('mapFull');
+  const ABRIR = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', CERRAR = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const pedir = fig.requestFullscreen ? () => fig.requestFullscreen() : fig.webkitRequestFullscreen ? () => Promise.resolve(fig.webkitRequestFullscreen()) : null;
+  const salir = () => (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen());
+  const grande = () => fsEl() === fig || fig.classList.contains('full');
+  const marcar = () => {
+    const g = grande();
+    fig.classList.toggle('en-grande', g);
+    b.querySelector('svg').innerHTML = g ? CERRAR : ABRIR;
+    b.querySelector('span').textContent = g ? 'Salir' : 'Pantalla completa';
+    b.title = g ? 'Salir de pantalla completa (Esc)' : 'Ver el mapa en pantalla completa';
+    b.setAttribute('aria-label', b.title);
+    document.documentElement.classList.toggle('sin-scroll', fig.classList.contains('full'));
+    if (g) fig.scrollLeft = 0;
+  };
+  const vista = () => { fig.classList.add('full'); marcar(); };
+  b.addEventListener('click', () => {
+    if (fsEl()) { salir(); return; }
+    if (fig.classList.contains('full')) { fig.classList.remove('full'); marcar(); return; }
+    if (!pedir) { vista(); return; }
+    try { pedir().then(marcar, vista); } catch { vista(); }
+  });
+  document.addEventListener('fullscreenchange', marcar);
+  document.addEventListener('webkitfullscreenchange', marcar);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fig.classList.contains('full')) { fig.classList.remove('full'); marcar(); } });
+}
+</script>
+<style>
+.map{position:relative}
+.map-full{position:absolute;right:clamp(10px,1.6vw,20px);bottom:clamp(8px,1.2vw,14px);display:inline-flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 13px Manrope,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);transition:transform .2s ease,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.map-full:hover{transform:translateY(-2px);border-color:var(--brand)}
+.map-full:active{transform:scale(.96)}
+.map-full svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.map-gira{display:none}
+/* En grande: el mapa entero, lo más grande que quepa, centrado. */
+.map.en-grande{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;margin:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border:0;border-radius:0;box-shadow:none;background:var(--panel);overflow:auto;-webkit-overflow-scrolling:touch;animation:mapGrande .4s ease}
+.map.full{position:fixed;inset:0;z-index:40;height:100vh;height:100dvh}
+.map.en-grande>svg{flex:1 1 auto;width:100%;height:100%;min-height:0}
+.map.en-grande figcaption{flex:none;margin:0;text-align:center}
+.map.en-grande .map-full{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:2;padding:10px 16px 10px 13px;font-size:14px}
+.map:fullscreen{background:var(--panel)}
+.map:-webkit-full-screen{width:100%;height:100%;background:var(--panel)}
+html.sin-scroll,html.sin-scroll body{overflow:hidden}
+@keyframes mapGrande{from{opacity:0;transform:scale(.97)}}
+/* Teléfono vertical: el mapa a tamaño legible; se desliza de lado y se sugiere girar el teléfono. */
+@media (orientation:portrait) and (max-width:600px){
+  .map.en-grande{display:block;padding:max(12px,env(safe-area-inset-top)) 0 0}
+  .map.en-grande>svg{width:auto;height:calc(100dvh - 120px);max-width:none;aspect-ratio:1220/740;margin:0 16px}
+  .map.en-grande figcaption{display:none}
+  .map.en-grande .map-gira{display:flex;align-items:center;gap:8px;position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));padding:9px 14px;border-radius:99px;background:color-mix(in srgb,var(--brand) 16%,var(--panel));color:var(--ink);font:700 13px Manrope,"Segoe UI",sans-serif;pointer-events:none;animation:mapGrande .5s ease .3s both}
+  .map-gira svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
+@media (max-height:520px){.map.en-grande{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.map.en-grande figcaption{display:none}}
+@media(max-width:600px){.map-full span{display:none}.map-full{padding:9px}.map.en-grande .map-full{padding:11px}}
+@media print{.map-full,.map-gira{display:none}}
+</style>
 </body>
+
 </html>
 <div class="ed-bar" id="edBar">
   <button type="button" id="edToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg><span>Editar textos</span></button>
