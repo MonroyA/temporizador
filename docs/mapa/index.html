@@ -194,20 +194,53 @@ tr:last-child td{border-bottom:0}
   <div class="wrap two">
     <div>
       <h2>Qué lleva cada cable</h2>
-      <table class="stack">
-        <thead><tr><th>Desde</th><th>Hacia</th><th>Cable</th><th>Para qué</th></tr></thead>
-        <tbody>
-          <tr><td>PC de MeDios</td><td>Monitor principal</td><td><span class="tag c-hdmi">HDMI</span></td><td>La pantalla donde se maneja MeDios.</td></tr>
-          <tr><td>PC de MeDios</td><td>Samsung y Sony</td><td><span class="tag c-hdmi">HDMI</span></td><td>Letras, versículos, videos y anuncios en el templo. Van unidas: muestran lo mismo.</td></tr>
-          <tr><td>PC de MeDios</td><td>ATEM · cámara 6</td><td><span class="tag c-hdmi">HDMI</span></td><td>«Pantalla BDMI»: el arte de MeDios para la transmisión. Sin nada, manda negro.</td></tr>
-          <tr><td>PC Laptop</td><td>ATEM · cámara 4</td><td><span class="tag c-new">HDMI</span></td><td>El 2º arte. Se elige en MeDios › Output › «Enviar a» › 🖥 PC Laptop.</td></tr>
-          <tr><td>Cámaras</td><td>ATEM</td><td><span class="tag c-hdmi">HDMI</span></td><td>La imagen de las cámaras.</td></tr>
-          <tr><td>ATEM</td><td>PC de MeDios</td><td><span class="tag c-usb">USB-C</span></td><td>Lo que está al aire en el ATEM entra como cámara web: se ve en MeDios y va a OBS.</td></tr>
-          <tr><td>PC de MeDios</td><td>Consola</td><td><span class="tag c-aud">Audio 3.5 mm</span></td><td>Solo el audio de MeDios (videos), sin el de OBS.</td></tr>
-          <tr><td>Consola</td><td>Interfaz de audio → PC de MeDios</td><td><span class="tag c-aud">XLR</span> <span class="tag c-usb">USB-C</span></td><td>Por cable XLR a la interfaz, y de ahí por USB-C a la PC. La mezcla de micrófonos, música y MeDios regresa a la PC para la transmisión (OBS).</td></tr>
-          <tr><td>MeDios, PC Laptop, router</td><td>Switch</td><td><span class="tag c-net">Ethernet</span></td><td>Letras remoto y la salida HDMI de la PC Laptop. El ATEM no va a la red.</td></tr>
-        </tbody>
-      </table>
+      <ul class="cables">
+          <li class="cb cb-hdmi">
+            <div class="cb-ruta"><span class="cb-de">PC de MeDios</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">Monitor principal</span></div>
+            <div class="cb-cable"><span class="tag c-hdmi">HDMI</span></div>
+            <p class="cb-pq">La pantalla donde se maneja MeDios.</p>
+          </li>
+          <li class="cb cb-hdmi">
+            <div class="cb-ruta"><span class="cb-de">PC de MeDios</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">Samsung y Sony</span></div>
+            <div class="cb-cable"><span class="tag c-hdmi">HDMI</span></div>
+            <p class="cb-pq">Letras, versículos, videos y anuncios en el templo. Van unidas: muestran lo mismo.</p>
+          </li>
+          <li class="cb cb-hdmi">
+            <div class="cb-ruta"><span class="cb-de">PC de MeDios</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">ATEM · cámara 6</span></div>
+            <div class="cb-cable"><span class="tag c-hdmi">HDMI</span></div>
+            <p class="cb-pq">«Pantalla BDMI»: el arte de MeDios para la transmisión. Sin nada, manda negro.</p>
+          </li>
+          <li class="cb cb-new">
+            <div class="cb-ruta"><span class="cb-de">PC Laptop</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">ATEM · cámara 4</span></div>
+            <div class="cb-cable"><span class="tag c-new">HDMI</span></div>
+            <p class="cb-pq">El 2º arte. Se elige en MeDios › Output › «Enviar a» › 🖥 PC Laptop.</p>
+          </li>
+          <li class="cb cb-hdmi">
+            <div class="cb-ruta"><span class="cb-de">Cámaras</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">ATEM</span></div>
+            <div class="cb-cable"><span class="tag c-hdmi">HDMI</span></div>
+            <p class="cb-pq">La imagen de las cámaras.</p>
+          </li>
+          <li class="cb cb-usb">
+            <div class="cb-ruta"><span class="cb-de">ATEM</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">PC de MeDios</span></div>
+            <div class="cb-cable"><span class="tag c-usb">USB-C</span></div>
+            <p class="cb-pq">Lo que está al aire en el ATEM entra como cámara web: se ve en MeDios y va a OBS.</p>
+          </li>
+          <li class="cb cb-aud">
+            <div class="cb-ruta"><span class="cb-de">PC de MeDios</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">Consola</span></div>
+            <div class="cb-cable"><span class="tag c-aud">Audio 3.5 mm</span></div>
+            <p class="cb-pq">Solo el audio de MeDios (videos), sin el de OBS.</p>
+          </li>
+          <li class="cb cb-aud">
+            <div class="cb-ruta"><span class="cb-de">Consola</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">Interfaz de audio → PC de MeDios</span></div>
+            <div class="cb-cable"><span class="tag c-aud">XLR</span> <span class="tag c-usb">USB-C</span></div>
+            <p class="cb-pq">Por cable XLR a la interfaz, y de ahí por USB-C a la PC. La mezcla de micrófonos, música y MeDios regresa a la PC para la transmisión (OBS).</p>
+          </li>
+          <li class="cb cb-net">
+            <div class="cb-ruta"><span class="cb-de">MeDios, PC Laptop, router</span><svg class="cb-flecha" viewBox="0 0 24 24" aria-label="hacia"><path d="M4 12h15M14 6l6 6-6 6"/></svg><span class="cb-a">Switch</span></div>
+            <div class="cb-cable"><span class="tag c-net">Ethernet</span></div>
+            <p class="cb-pq">Letras remoto y la salida HDMI de la PC Laptop. El ATEM no va a la red.</p>
+          </li>
+        </ul>
     </div>
     <div>
       <h2>Antes del servicio</h2>
@@ -303,6 +336,8 @@ tr:last-child td{border-bottom:0}
 </script>
 <style>
 .map{position:relative}
+.map:not(.en-grande) figcaption{padding-right:190px}
+@media(max-width:600px){.map:not(.en-grande) figcaption{padding-right:52px}}
 .map-full{position:absolute;right:clamp(10px,1.6vw,20px);bottom:clamp(8px,1.2vw,14px);display:inline-flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 13px Manrope,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);transition:transform .2s ease,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .map-full:hover{transform:translateY(-2px);border-color:var(--brand)}
 .map-full:active{transform:scale(.96)}
@@ -329,6 +364,22 @@ html.sin-scroll,html.sin-scroll body{overflow:hidden}
 @media (max-height:520px){.map.en-grande{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.map.en-grande figcaption{display:none}}
 @media(max-width:600px){.map-full span{display:none}.map-full{padding:9px}.map.en-grande .map-full{padding:11px}}
 @media print{.map-full,.map-gira{display:none}}
+
+/* Qué lleva cada cable: una tarjeta por cable (se ve bien en PC, iPad y teléfono) */
+.two{grid-template-columns:minmax(0,1fr)!important;gap:clamp(28px,4vw,44px)}
+.cables{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.cb{--c:var(--hdmi);position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'ruta cable' 'pq pq';gap:8px 12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 20px;overflow:hidden;transition:transform .2s ease,border-color .2s,box-shadow .2s}
+.cb::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.cb:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 10px 26px rgba(0,0,0,.10)}
+.cb-net{--c:var(--net)}.cb-usb{--c:var(--usb)}.cb-aud{--c:var(--aud)}.cb-new{--c:var(--new)}
+.cb-ruta{grid-area:ruta;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;align-items:baseline;font-weight:800;font-size:16px;line-height:1.3}
+.cb-de::before,.cb-a::before{display:inline-block;text-indent:0;width:52px;margin-right:10px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.cb-de::before{content:'Desde'}.cb-a::before{content:'Hacia';color:var(--c)}
+.cb-de,.cb-a{grid-column:1/-1;padding-left:62px;text-indent:-62px}
+.cb-flecha{display:none}
+.cb-cable{grid-area:cable;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.cb-pq{grid-area:pq;margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+@media(max-width:600px){.cb{padding:12px 14px 12px 18px}.cb-ruta{font-size:15px}}
 </style>
 </body>
 
@@ -341,9 +392,9 @@ html.sin-scroll,html.sin-scroll body{overflow:hidden}
 // Editar textos: toca «Editar textos» y luego cualquier texto (cuadros del mapa, título, tabla, tarjetas, pasos).
 // Los cambios se guardan en este navegador; «Volver al texto original» los borra.
 {
-  const CLAVE = 'mapa-conexiones-textos-v2';
+  const CLAVE = 'mapa-conexiones-textos-v3';
   const SVG_SEL = '.map svg text';
-  const HTML_SEL = 'h1, h2, .lead, figcaption, .legend span, th, td, .card h3, .card .v, .card li, .steps li, .note';
+  const HTML_SEL = 'h1, h2, .lead, figcaption, .legend span, .cb-de, .cb-a, .cb-pq, .card h3, .card .v, .card li, .steps li, .note';
   const svgTx = [...document.querySelectorAll(SVG_SEL)];
   const htmlTx = [...document.querySelectorAll(HTML_SEL)].filter((el) => !el.closest('.ed-bar'));
   const todos = [...svgTx.map((el, i) => ['s' + i, el]), ...htmlTx.map((el, i) => ['h' + i, el])];
