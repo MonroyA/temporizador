@@ -1,18 +1,22 @@
 {
     "version":  "1.2.28",
-    "n":  2,
+    "n":  3,
     "archivos":  [
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "1286969df3589d02b6a80ce644b0f595861ee597ffae2f3133083156134e54a8"
+                         "sha256":  "2d262815871c252ec29053beb41f4881739410f007d29804c3a6f1f356ecab3f"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "2be48ed11755c7de63bd374e85bfe5f14b2a378c84eacdf49cd1cf29db9e6a36"
+                         "sha256":  "54cf74ac3f28dabf8bffec69e288013e1392be607f01b7e22fc09dadf17d1621"
                      },
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "3fcbcbf235ee48b2258ee3559df88fc83951687d8c7637194cfd7d111d112029"
+                         "sha256":  "a5b8f1c7a3ca84b2d159f40d6babee2550eae3c1444cc2c2c0620b3d760839e5"
+                     },
+                     {
+                         "nombre":  "control.html",
+                         "sha256":  "3af3682d4f22b72170358879a4d2924b6fe03fb7568ec00f5ccd9d7fd13fab53"
                      },
                      {
                          "nombre":  "medios-sol.png",
@@ -23,5 +27,5 @@
                          "sha256":  "2611dcdb3431bade99ab458df382f0bfd1f1c78612305eb2c848a711947a671b"
                      }
                  ],
-    "fecha":  "2026-12-05T23:07:25"
+    "fecha":  "2026-12-05T23:33:16"
 }
