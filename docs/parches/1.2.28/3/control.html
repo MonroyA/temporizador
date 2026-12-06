@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MeDios">
+<link rel="manifest" href="/control.webmanifest">
+<link rel="apple-touch-icon" href="/control-apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/control-icon-192.png">
+<title>Temporizador · Control</title>
+<script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Segoe UI Symbol", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --bg: #f2f2f7; --card: #ffffff; --fill: rgba(118,118,128,.12); --fill-2: rgba(118,118,128,.2);
+    --sep: rgba(60,60,67,.18); --text: #000; --muted: rgba(60,60,67,.6);
+    --blue: #007aff; --green: #34c759; --orange: #ff9500; --red: #ff3b30;
+    --shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000; --card: #1c1c1e; --fill: rgba(118,118,128,.24); --fill-2: rgba(118,118,128,.36);
+      --sep: rgba(84,84,88,.6); --text: #fff; --muted: rgba(235,235,245,.6);
+      --blue: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  .onair-banner {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 10px 10px 14px; border-radius: 14px;
+    background: color-mix(in srgb, #f4a259 16%, var(--card)); border: 1px solid color-mix(in srgb, #f4a259 45%, transparent);
+    animation: bannerIn .35s var(--ease);
+  }
+  @keyframes bannerIn { from { opacity: 0; transform: translateY(-6px); } }
+  .onair-banner .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #f4a259; box-shadow: 0 0 8px #f4a259; flex: none; animation: live 1.8s ease-in-out infinite; }
+  .onair-text { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .onair-banner button { border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; font: 600 14px var(--font); background: #f4a259; color: #1a1206; flex: none; }
+  .onair-banner button:active { transform: scale(.97); }
+  /* ?embed: dentro de la app de escritorio (Estudio), que ya muestra la conexión. El tiempo sí se ve. */
+  .embed header, .embed footer, .embed #summaryTitle, .embed #summary { display: none; }
+  .embed #preview { border: 1px solid rgba(255,255,255,.08); }
+  .embed #pTime { font-size: 46px; }
+  .embed main { padding-top: 6px; }
+  /* Estilo glass del dashboard: fondo transparente y tarjetas translúcidas */
+  .embed {
+    color-scheme: dark;
+    --bg: transparent; --card: rgba(255,255,255,.07); --fill: rgba(255,255,255,.08); --fill-2: rgba(255,255,255,.12);
+    --sep: rgba(255,255,255,.1); --text: #fff; --muted: rgba(235,235,245,.6);
+    --blue: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a; --shadow: none;
+  }
+  .embed .group { border: 1px solid rgba(255,255,255,.08); }
+  .embed .recent button { background: var(--card); border: 1px solid rgba(255,255,255,.08); }
+  .embed dialog { background: rgba(28,28,34,.97); border: 1px solid rgba(255,255,255,.1); }
+  .embed .sheet-head { background: rgba(28,28,34,.9); }
+  .embed .segmented .thumb { background: #636366; }
+  .embed main { padding-left: 14px; padding-right: 14px; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+
+  header { padding: 8px 4px 14px; }
+  h1 { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .conn { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); transition: background .3s; }
+  .conn.ok .dot { background: var(--green); }
+
+  /* Tiempo: tarjeta lisa y minimalista. La fase solo da color al punto y a la barra (--ph). */
+  #preview { position: relative; overflow: hidden; border-radius: 18px; padding: 14px 18px 14px; background: var(--card); box-shadow: var(--shadow); }
+  #pStatus { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  #pStatus::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ph, var(--fill-2)); transition: background .4s; }
+  #pTime {
+    font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; margin-top: 4px;
+    font-size: clamp(46px, 15vw, 66px); line-height: 1.05; font-variant-numeric: tabular-nums;
+  }
+  #pMsg { margin-top: 8px; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pMsg:empty { display: none; }
+  #preview.paused #pTime { animation: breathe 2.6s ease-in-out infinite; }
+  #preview.finished #pTime { animation: breathe 1.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .4; } }
+  .bar { position: relative; display: flex; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 12px; background: var(--fill); }
+  .bar span { position: relative; z-index: 1; display: block; height: 100%; }
+  .bar span + span { border-left: 2px solid var(--card); }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ph, var(--blue)); border-radius: 2px; transition: background .4s; }
+
+  /* Controles: reiniciar · empezar/pausar · siguiente fase, en una fila */
+  .controls { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 18px 0 6px; }
+  .ctl {
+    width: 50px; height: 50px; border-radius: 50%; border: 0; cursor: pointer; flex: none;
+    display: grid; place-items: center; color: var(--text); background: var(--fill-2);
+    transition: transform .15s var(--ease), background .25s, color .25s, opacity .25s;
+  }
+  .ctl svg { width: 21px; height: 21px; }
+  .ctl:active:not(:disabled) { transform: scale(.94); }
+  .ctl:disabled { opacity: .3; cursor: default; }
+  .ctl.main { width: auto; min-width: 140px; height: 54px; border-radius: 27px; padding: 0 22px; display: flex; align-items: center; justify-content: center; gap: 9px; font: 600 16.5px var(--font); }
+  .ctl.main svg { width: 18px; height: 18px; }
+  .ctl.main.go { background: var(--green); color: #052611; }
+  .ctl.main.pause { background: var(--orange); color: #2b1800; }
+  .ctl.main .i-pause, .ctl.main.pause .i-play { display: none; }
+  .ctl.main.pause .i-pause { display: block; }
+  /* Ajustar tiempo: botoncitos sin caja */
+  .adj { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+  .adj button { border: 0; border-radius: 99px; padding: 7px 13px; cursor: pointer; background: var(--fill); color: var(--text); font: 500 14px var(--font); font-variant-numeric: tabular-nums; transition: background .15s, opacity .2s; }
+  .adj button:active:not(:disabled) { background: var(--fill-2); }
+  .adj button:disabled { opacity: .35; cursor: default; }
+
+  /* Listas agrupadas */
+  h2 { font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); margin: 28px 16px 7px; }
+  .group { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 16px; position: relative; font-size: 17px; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--sep); }
+  .row .val { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .note { font-size: 13px; color: var(--muted); margin: 7px 16px 0; line-height: 1.4; }
+
+  button.row { width: 100%; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 17px; text-align: left; cursor: pointer; }
+  button.row:active:not(:disabled) { background: var(--fill); }
+  button.row:disabled { color: var(--muted); opacity: .6; cursor: default; }
+  .chev { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
+
+  .seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 8px; }
+  .seg4 button {
+    border: 0; background: transparent; color: var(--blue); font: 500 16px var(--font); padding: 11px 0; border-radius: 9px; cursor: pointer;
+    font-variant-numeric: tabular-nums; transition: background .15s;
+  }
+  .seg4 button:active:not(:disabled) { background: var(--fill); }
+  .seg4 button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+
+  /* Mensaje */
+  .field { padding: 12px 16px; }
+  .field input {
+    width: 100%; font: inherit; font-size: 17px; color: var(--text); background: transparent; border: 0; outline: none; padding: 4px 0;
+  }
+  .field input::placeholder { color: var(--muted); opacity: .8; }
+  .actions { display: flex; gap: 10px; padding: 0 16px 14px; }
+  .pill {
+    flex: 1; border: 0; border-radius: 12px; padding: 12px; cursor: pointer;
+    font: 600 16px var(--font); background: var(--fill); color: var(--blue); transition: transform .15s var(--ease), opacity .2s;
+  }
+  .pill.fill { background: var(--blue); color: #fff; }
+  .pill:active:not(:disabled) { transform: scale(.97); }
+  .pill:disabled { opacity: .4; cursor: default; }
+  .onscreen { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .onscreen .live { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; animation: live 1.8s ease-in-out infinite; }
+  @keyframes live { 50% { opacity: .3; } }
+  .onscreen span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 4px 0; }
+  .recent button {
+    border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; max-width: 100%;
+    font: 15px var(--font); color: var(--text); background: var(--card); box-shadow: var(--shadow);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: transform .15s var(--ease);
+  }
+  .recent button:active { transform: scale(.96); }
+  .clear-hist { font-size: 15px; color: var(--red); margin: 12px 16px 0; }
+
+  /* Escenas */
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; }
+  .section-head .link { font-size: 15px; margin: 0 16px 5px; }
+  .scene { cursor: pointer; min-height: 60px; }
+  .scene:active { background: var(--fill); }
+  .scene .info { display: flex; flex-direction: column; min-width: 0; }
+  .scene .info b { font-weight: 400; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scene .info small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dots3 { display: flex; gap: 3px; flex: none; }
+  .dots3 i { width: 8px; height: 8px; border-radius: 50%; }
+  .play {
+    margin-left: auto; flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--blue); font-size: 12px; padding-left: 2px;
+  }
+  .del {
+    flex: none; width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    background: var(--red); color: #fff; font: 700 18px/24px var(--font);
+  }
+  .scenes-editing .play { display: none; }
+  .scene .chev { display: none; }
+  .scenes-editing .scene .chev { display: block; }
+  .add { color: var(--blue); cursor: pointer; }
+  .add:active { background: var(--fill); }
+  input.plain { width: 100%; font: inherit; font-size: 17px; color: var(--text); background: transparent; border: 0; outline: none; padding: 0; }
+  input.plain::placeholder { color: var(--muted); opacity: .8; }
+  .link.inline { font-size: 15px; display: block; margin: 14px auto 0; }
+
+  footer { margin: 28px 16px 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  footer a { color: var(--blue); text-decoration: none; }
+
+  /* Hoja de configuración */
+  dialog {
+    width: min(520px, 100vw); max-width: 100vw; max-height: 92vh; margin: auto auto 0; padding: 0;
+    border: 0; border-radius: 14px 14px 0 0; background: var(--bg); color: var(--text); overflow: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  dialog[open] { animation: sheetUp .45s var(--ease); }
+  dialog::backdrop { background: rgba(0,0,0,.4); animation: fade .3s ease; }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes fade { from { opacity: 0; } }
+  @media (min-width: 600px) {
+    dialog { margin: auto; border-radius: 14px; }
+    dialog[open] { animation: pop .35s var(--ease); }
+    @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  }
+  .sheet-head {
+    position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 14px 16px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: .5px solid var(--sep);
+  }
+  .sheet-head b { font-size: 17px; font-weight: 600; }
+  .link { border: 0; background: none; font: 17px var(--font); color: var(--blue); cursor: pointer; padding: 4px 0; }
+  .link.strong { font-weight: 600; justify-self: end; }
+  .sheet-body { padding: 4px 16px 28px; }
+
+  .segmented { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: 9px; padding: 2px; margin-top: 20px; }
+  .segmented label { position: relative; z-index: 1; text-align: center; font-size: 14px; font-weight: 500; padding: 7px 0; cursor: pointer; }
+  .segmented input { display: none; }
+  .segmented .thumb {
+    position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 7px;
+    background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
+    transition: transform .3s var(--ease);
+  }
+  @media (prefers-color-scheme: dark) { .segmented .thumb { background: #636366; } }
+  .segmented:has(input[value="up"]:checked) .thumb { transform: translateX(100%); }
+
+  .hms { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .hms input {
+    width: 46px; font: inherit; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums;
+    background: var(--fill); color: var(--text); border: 0; border-radius: 8px; padding: 7px 2px; -moz-appearance: textfield;
+  }
+  .hms input::-webkit-outer-spin-button, .hms input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .hms input:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .hms span { color: var(--muted); font-size: 13px; width: 10px; }
+  .sheet-body .row { min-height: 54px; }
+  .small-btn { border: 0; background: none; color: var(--blue); font: 500 15px var(--font); cursor: pointer; padding: 0 0 0 8px; }
+  .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 8px 16px 0; }
+  @media (max-width: 380px) { .hms input { width: 40px; } .row { gap: 8px; } }
+  /* Pestañas Temporizador | Videos */
+  .vtabs { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 2px; margin-top: 12px; padding: 2px; border-radius: 9px; background: var(--fill); }
+  .vtabs button { border: 0; border-radius: 7px; padding: 7px 0; background: none; color: var(--text); font: 500 14px var(--font); cursor: pointer; transition: background .25s, box-shadow .25s; }
+  .vtabs button.on { background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.12); }
+  @media (prefers-color-scheme: dark) { .vtabs button.on { background: #636366; } }
+  #vistaVideos { display: none; animation: vIn .35s var(--ease) both; }
+  body.ver-videos #vistaVideos { display: block; }
+  body.ver-videos main > :not(header):not(#vistaVideos):not(dialog) { display: none !important; }
+  /* Presentación de PowerPoint (pestaña «Presentación») */
+  #vistaPpt { display: none; animation: vIn .35s var(--ease) both; }
+  body.ver-ppt #vistaPpt { display: block; }
+  body.ver-ppt main > :not(header):not(#vistaPpt):not(dialog) { display: none !important; }
+  .ppt-card { margin-top: 18px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
+  .ppt-card.vivo { box-shadow: 0 0 0 1.5px rgba(255,59,48,.55), var(--shadow); }
+  .ppt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+  .ppt-head b { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ppt-num { flex: none; font: 600 14px var(--font); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ppt-img { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; touch-action: pan-y; }
+  .ppt-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .3s ease; }
+  .ppt-img img.entra { animation: pptIn .32s var(--ease) both; }
+  .ppt-img .ppt-negro { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.82); color: rgba(255,255,255,.8); font: 600 14px var(--font); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s linear .3s; }
+  .ppt-img .ppt-negro.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .ppt-vacio { display: grid; place-items: center; text-align: center; padding: 18px; position: absolute; inset: 0; color: rgba(255,255,255,.75); font-size: 14px; line-height: 1.4; }
+  @keyframes pptIn { from { opacity: .3; transform: scale(.985); } }
+  .ppt-nav { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; }
+  .ppt-nav button { border: 0; border-radius: 14px; padding: 20px 0; font: 600 18px var(--font); cursor: pointer; color: var(--text); background: var(--fill); transition: transform .12s, background .25s, opacity .25s; -webkit-tap-highlight-color: transparent; }
+  .ppt-nav button:active { transform: scale(.96); }
+  .ppt-nav #pptSig { background: linear-gradient(135deg, #46b5ac, #2a7f79); color: #fff; box-shadow: 0 10px 24px -8px rgba(65,172,164,.7); }
+  .ppt-nav button:disabled, .ppt-mas button:disabled { opacity: .4; pointer-events: none; }
+  .ppt-mas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .ppt-mas button { border: 0; border-radius: 12px; padding: 11px 4px; font: 600 13.5px var(--font); cursor: pointer; color: var(--text); background: var(--fill); transition: transform .12s, background .25s; }
+  .ppt-mas button:active { transform: scale(.96); }
+  .ppt-mas button.on { background: rgba(255,255,255,.9); color: #000; }
+  .ppt-mas #pptFin { color: var(--red); }
+  .ppt-sigue { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .ppt-sigue img { width: 112px; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 7px; background: #000; flex: none; }
+  .ppt-sigue span { color: var(--muted); font-size: 13px; }
+  .ppt-empezar { width: 100%; margin-top: 12px; border: 0; border-radius: 14px; padding: 16px 0; font: 600 17px var(--font); color: #fff; cursor: pointer; background: linear-gradient(135deg, #46b5ac, #2a7f79); box-shadow: 0 10px 24px -8px rgba(65,172,164,.7); transition: transform .12s; }
+  .ppt-empezar:active { transform: scale(.97); }
+  .ppt-empezar[hidden], .ppt-sigue[hidden], .ppt-nav[hidden], .ppt-mas[hidden] { display: none; }
+  @keyframes vIn { from { opacity: 0; transform: translateY(8px); } }
+  .vvivo { margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1.5px rgba(255,59,48,.55), var(--shadow); }
+  .vvivo[hidden] { display: none; }
+  .vvivo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+  .vvivo-head b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vlive { flex: none; padding: 2px 8px; border-radius: 99px; background: rgba(255,59,48,.15); color: var(--red); font-size: 12px; font-weight: 600; }
+  .vplayer { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+  .vplayer iframe, .vplayer > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .vprep { display: flex; align-items: flex-end; padding: 14px; background: #000 center / cover no-repeat; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+  .vprep::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.25)); }
+  .vprep.on { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  .vprep-in { position: relative; width: 100%; color: #fff; font: 600 14px var(--font); }
+  .vprep-bar { margin-top: 8px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .vprep-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: #fff; transition: width .35s ease; }
+  .vprep-ya { margin-top: 10px; border: 0; border-radius: 99px; padding: 6px 12px; background: rgba(255,255,255,.18); color: #fff; font: 600 13px var(--font); cursor: pointer; transition: background .2s; }
+  .vprep-ya:active { background: rgba(255,255,255,.32); }
+  .vvivo-info { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .vvivo-info .pill { margin-left: auto; }
+  .vvivo .note { margin: 8px 2px 0; }
+  .vdest { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vchip { border: 0; border-radius: 99px; padding: 8px 14px; background: var(--fill); color: var(--text); font: 500 14px var(--font); cursor: pointer; transition: background .2s, color .2s; }
+  .vchip.on { background: var(--blue); color: #fff; }
+  .vlista .vitem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; position: relative; transition: background .25s; }
+  .vlista .vitem + .vitem::before { content: ""; position: absolute; top: 0; left: 92px; right: 0; height: .5px; background: var(--sep); }
+  .vlista .vitem.vivo { background: rgba(255,59,48,.08); }
+  .vplay { position: relative; flex: none; width: 72px; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 7px; overflow: hidden; background: #000; cursor: pointer; }
+  .vplay img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vplay span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .vitem.vivo .vplay span { color: #ff453a; }
+  .vtxt { flex: 1; min-width: 0; cursor: pointer; }
+  .vtxt b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vtxt small { font-size: 12.5px; color: var(--muted); }
+  .vitem.vivo .vtxt small { color: var(--red); }
+  .vacc { display: flex; gap: 2px; }
+  .vacc button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+  .vacc button:disabled { opacity: .3; }
+  .vacc button:active { background: var(--fill); }
+  .vvacio { padding: 16px; color: var(--muted); font-size: 15px; }
+  .vadd { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 14px; }
+  .vadd input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 16px var(--font); outline: none; }
+  .vsel { margin-left: auto; max-width: 62%; border: 0; background: none; color: var(--muted); font: 15px var(--font); text-align: right; }
+  .vvol { gap: 10px; }
+  .vvol input { flex: 1; accent-color: var(--blue); }
+  .vvol button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--fill); color: var(--text); font: 600 18px var(--font); cursor: pointer; }
+  .vvol .val { min-width: 44px; text-align: right; }
+
+  /* ---- Estilo de MeDios (todo el control en el teléfono): oscuro, vidrio y el turquesa del logo.
+     Dentro de MeDios (?embed) se queda el estilo del panel. ---- */
+  .vlogo { display: none; align-items: center; gap: 10px; }
+  .vlogo-ic { width: 44px; height: 31px; flex: none; filter: drop-shadow(0 4px 14px rgba(65,172,164,.45)); }
+  .vlogo-play { transform-origin: 21px 14px; animation: vlogoPlay 3.2s var(--ease) infinite; }
+  @keyframes vlogoPlay { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.12); } 90% { transform: scale(.96); } }
+  .vlogo-name { position: relative; font-family: var(--font-display); font-size: 27px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1; }
+  .vlogo-name b { font-weight: 800; color: #41aca4; }
+  .vlogo-name small { position: absolute; left: calc(100% + 4px); top: -3px; font: 600 10.5px var(--font); letter-spacing: .04em; text-transform: uppercase; color: rgba(235,235,245,.55); }
+  html:not(.embed) { background: #07070b; color-scheme: dark; }
+  body { transition: background-color .5s var(--ease); }
+  html:not(.embed) body {
+    --bg: #07070b; --card: rgba(255,255,255,.055); --fill: rgba(255,255,255,.08); --fill-2: rgba(255,255,255,.14);
+    --sep: rgba(255,255,255,.08); --text: #fff; --muted: rgba(235,235,245,.6); --teal: #41aca4; --teal-2: #2f8f88;
+    --blue: #41aca4; --green: #30d158; --red: #ff453a; --shadow: none;
+    background:
+      radial-gradient(120% 60% at 15% -10%, rgba(65,172,164,.22), transparent 60%),
+      radial-gradient(90% 50% at 110% 20%, rgba(10,132,255,.12), transparent 60%),
+      #07070b;
+    background-attachment: fixed; min-height: 100vh;
+  }
+  html:not(.embed) body h1 { display: none; }
+  html:not(.embed) body .vlogo { display: flex; animation: vIn .45s var(--ease) both; }
+  html:not(.embed) body header { padding-bottom: 6px; }
+  html:not(.embed) body .conn { margin-top: 8px; }
+  html:not(.embed) body .vtabs { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); border-radius: 12px; padding: 3px; }
+  html:not(.embed) body .vtabs button { border-radius: 9px; padding: 8px 0; color: rgba(235,235,245,.7); font-weight: 600; }
+  html:not(.embed) body .vtabs button.on { background: linear-gradient(135deg, #46b5ac, #2a7f79); color: #fff; box-shadow: 0 6px 18px rgba(65,172,164,.35); }
+  html:not(.embed) body h2 { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; color: rgba(235,235,245,.5); margin: 26px 6px 9px; }
+  html:not(.embed) body .group, html:not(.embed) body .vvivo { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 18px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  html:not(.embed) body .vvivo { padding: 14px; box-shadow: 0 0 0 1px rgba(255,69,58,.35), 0 18px 40px -18px rgba(255,69,58,.35); }
+  html:not(.embed) body .vlive { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,69,58,.16); color: #ff6961; }
+  html:not(.embed) body .vlive::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #ff453a; animation: vLat 1.6s ease-in-out infinite; }
+  @keyframes vLat { 50% { opacity: .35; } }
+  html:not(.embed) body .vplayer { border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+  html:not(.embed) body .vprep-bar i { background: linear-gradient(90deg, #41aca4, #7fe0d6); }
+  html:not(.embed) body .vprep-ya { background: rgba(65,172,164,.35); }
+  html:not(.embed) body #vQuitar { background: rgba(255,69,58,.16); color: #ff6961; font-weight: 600; }
+  html:not(.embed) body .vchip { padding: 9px 15px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); font-weight: 600; transition: background .25s var(--ease), box-shadow .25s, transform .15s; }
+  html:not(.embed) body .vchip:active { transform: scale(.96); }
+  html:not(.embed) body .vchip.on { background: linear-gradient(135deg, #46b5ac, #2a7f79); box-shadow: 0 6px 16px -4px rgba(65,172,164,.55); }
+  html:not(.embed) body .vlista .vitem { padding: 10px 12px; }
+  html:not(.embed) body .vlista .vitem.vivo { background: linear-gradient(90deg, rgba(255,69,58,.12), transparent 70%); }
+  html:not(.embed) body .vplay { border-radius: 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+  html:not(.embed) body .vplay span { background: rgba(0,0,0,.25); }
+  html:not(.embed) body .pill.fill { background: linear-gradient(135deg, #46b5ac, #2a7f79); font-weight: 600; box-shadow: 0 6px 16px -6px rgba(65,172,164,.6); }
+  html:not(.embed) body .vadd { border-radius: 14px; }
+  html:not(.embed) body .vadd .pill, html:not(.embed) body #vQuitar { flex: none; padding: 10px 18px; border-radius: 11px; font-size: 15px; }
+  html:not(.embed) body .vadd input::placeholder { color: rgba(235,235,245,.4); }
+  html:not(.embed) body .vsel { color: #7fd3cb; }
+  html:not(.embed) body .vvol input { accent-color: #41aca4; }
+  html:not(.embed) body .vvol button { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  html:not(.embed) body .conn.ok .dot { box-shadow: 0 0 0 3px rgba(48,209,88,.18); }
+  /* Temporizador */
+  html:not(.embed) body #preview { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 16px 20px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 22px 50px -26px color-mix(in srgb, var(--ph, #41aca4) 70%, transparent); transition: box-shadow .6s var(--ease); }
+  html:not(.embed) body .bar { height: 5px; border-radius: 99px; background: rgba(255,255,255,.08); }
+  html:not(.embed) body #fill { border-radius: 99px; box-shadow: 0 0 12px color-mix(in srgb, var(--ph, #41aca4) 60%, transparent); }
+  html:not(.embed) body .ctl { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  html:not(.embed) body .ctl.main.go { background: linear-gradient(135deg, #46b5ac, #2a7f79); color: #fff; box-shadow: 0 10px 24px -8px rgba(65,172,164,.7); }
+  html:not(.embed) body .ctl.main.pause { background: linear-gradient(135deg, #ffb340, #e08600); color: #2b1800; box-shadow: 0 10px 24px -8px rgba(255,159,10,.6); }
+  html:not(.embed) body .adj button { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  html:not(.embed) body .segmented .thumb { background: linear-gradient(135deg, #46b5ac, #2a7f79); box-shadow: 0 4px 12px rgba(65,172,164,.35); }
+  html:not(.embed) body dialog { background: rgba(20,22,26,.97); color: #fff; border: 1px solid rgba(255,255,255,.1); }
+  html:not(.embed) body dialog::backdrop { background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  html:not(.embed) body .onair-banner { border-radius: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Temporizador</h1>
+    <div class="vlogo" aria-label="MeDios Videos">
+      <svg class="vlogo-ic" viewBox="0 0 40 28" aria-hidden="true">
+        <defs>
+          <linearGradient id="vlogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fc2b8"/><stop offset=".55" stop-color="#2f8f88"/><stop offset="1" stop-color="#1b5653"/></linearGradient>
+          <linearGradient id="vlogoL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect x="0" y="0" width="40" height="28" rx="8" fill="url(#vlogoG)"/>
+        <rect x="0" y="0" width="40" height="28" rx="8" fill="url(#vlogoL)"/>
+        <path class="vlogo-play" d="M16 8.6v10.8a1 1 0 0 0 1.5.86l8.9-5.4a1 1 0 0 0 0-1.72l-8.9-5.4A1 1 0 0 0 16 8.6z" fill="#fff"/>
+      </svg>
+      <span class="vlogo-name">Me<b>Dios</b><small id="vlogoTag">Control</small></span>
+    </div>
+    <div class="conn" id="conn"><span class="dot"></span><span id="connText">Conectando…</span></div>
+    <nav class="vtabs" aria-label="Qué controlar">
+      <button type="button" data-vista="timer" class="on">Temporizador</button>
+      <button type="button" data-vista="videos">Videos</button>
+      <button type="button" data-vista="ppt">Presentación</button>
+    </nav>
+  </header>
+
+  <!-- Videos de YouTube en las pantallas de MeDios (videos-control.js) -->
+  <section id="vistaVideos">
+    <div class="vvivo" id="vVivo" hidden>
+      <div class="vvivo-head"><span class="vlive">En vivo</span><b id="vVivoName"></b></div>
+      <div class="vplayer"><div id="vPlayer"></div><div class="vprep" id="vPrep" aria-live="polite"><div class="vprep-in"><span id="vPrepTxt">Preparando el video…</span><div class="vprep-bar"><i id="vPrepBar"></i></div><button type="button" class="vprep-ya" id="vPrepYa">Empezar ya ▶</button></div></div></div>
+      <div class="vvivo-info"><span id="vVivoInfo">Cargando…</span><button type="button" class="pill" id="vQuitar" hidden>Quitar</button></div>
+      <p class="note">Usa los controles de YouTube: pausar, seguir o mover la barra cambia todas las pantallas. El teléfono va en silencio; el sonido sale de MeDios.</p>
+    </div>
+
+    <h2>Salidas</h2>
+    <div class="vdest" id="vDest"></div>
+
+    <h2>Tu lista</h2>
+    <div class="group vlista" id="vLista"></div>
+    <form class="group vadd" id="vAddForm" autocomplete="off">
+      <input id="vAddUrl" type="url" inputmode="url" placeholder="Pega un enlace de YouTube" enterkeyhint="done">
+      <button type="submit" class="pill fill">Agregar</button>
+    </form>
+    <div class="err" id="vAddErr"></div>
+
+    <h2>Audio de MeDios</h2>
+    <div class="group">
+      <div class="row"><span>Salida</span><select id="vSalida" class="vsel"></select></div>
+      <div class="row vvol"><button type="button" data-vol="-5" aria-label="Bajar volumen">−</button><input type="range" id="vVol" min="0" max="100" step="1"><button type="button" data-vol="5" aria-label="Subir volumen">+</button><span id="vVolV" class="val">100%</span></div>
+    </div>
+  </section>
+
+  <!-- Presentación de PowerPoint en la PC de MeDios (videos-control.js) -->
+  <section id="vistaPpt">
+    <div class="ppt-card" id="pptCard">
+      <div class="ppt-head"><span class="vlive" id="pptVivo" hidden>En vivo</span><b id="pptNombre">Presentación</b><span class="ppt-num" id="pptNum"></span></div>
+      <div class="ppt-img" id="pptImg"><img id="pptFoto" alt="" hidden><div class="ppt-vacio" id="pptVacio">Buscando PowerPoint…</div><div class="ppt-negro" id="pptNegroTapa">Pantalla en negro</div></div>
+      <button type="button" class="ppt-empezar" id="pptEmpezar" hidden>▶ Empezar presentación</button>
+      <div class="ppt-nav" id="pptNav"><button type="button" id="pptAnt" aria-label="Anterior">‹ Anterior</button><button type="button" id="pptSig" aria-label="Siguiente">Siguiente ›</button></div>
+      <div class="ppt-mas" id="pptMas"><button type="button" id="pptInicio">⟲ Inicio</button><button type="button" id="pptNegro">Negro</button><button type="button" id="pptFin">Terminar</button></div>
+      <div class="ppt-sigue" id="pptSigue" hidden><img id="pptSigueImg" alt=""><span>Sigue</span></div>
+    </div>
+    <p class="note">Controla el PowerPoint que está abierto en la PC de MeDios. También puedes deslizar la imagen a los lados.</p>
+  </section>
+
+  <section id="preview">
+    <div id="pStatus">Sin configurar</div>
+    <div id="pTime">00:00:00</div>
+    <div class="bar" id="bar"><div id="fill"></div></div>
+    <div id="pMsg"></div>
+  </section>
+
+  <!-- Aviso cuando la pantalla no está mostrando el temporizador -->
+  <div class="onair-banner" id="onairBanner" hidden>
+    <span class="live-dot"></span>
+    <span class="onair-text" id="onairText"></span>
+    <button type="button" id="onairTimer">Mostrar temporizador</button>
+  </div>
+
+  <!-- Controles: reiniciar · empezar/pausar · siguiente fase -->
+  <div class="controls">
+    <button id="reset" class="ctl" type="button" title="Reiniciar" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button id="main" class="ctl main go" type="button"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg><span id="mainLbl">Nuevo</span></button>
+    <button id="next" class="ctl" type="button" title="Pasar a la siguiente fase" aria-label="Pasar a la siguiente fase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z" fill="currentColor"/><path d="M19 5v14"/></svg></button>
+  </div>
+  <div class="adj">
+    <button data-adj="-60" type="button">−1 min</button>
+    <button data-adj="-10" type="button">−10 s</button>
+    <button data-adj="10" type="button">+10 s</button>
+    <button data-adj="60" type="button">+1 min</button>
+  </div>
+
+  <div class="section-head">
+    <h2>Escenas</h2>
+    <button class="link" id="editScenes" type="button" hidden>Editar</button>
+  </div>
+  <div class="group" id="scenes"></div>
+  <p class="note" id="scenesNote">Guarda temporizadores con nombre y empiézalos con un toque.</p>
+
+  <h2>Mensaje en pantalla</h2>
+  <div class="group">
+    <form class="field" id="msgForm" autocomplete="off">
+      <input id="msgInput" type="text" maxlength="200" placeholder="Escribe un mensaje…" enterkeyhint="send">
+    </form>
+    <div class="actions">
+      <button class="pill" id="msgClear" type="button">Quitar</button>
+      <button class="pill fill" id="msgSend" type="button">Mostrar</button>
+    </div>
+    <div class="row onscreen" id="onscreen" hidden><span class="live"></span><span id="onscreenText"></span></div>
+  </div>
+  <div class="recent" id="recent"></div>
+  <button class="link clear-hist" id="clearRecent" type="button" hidden>Borrar historial de mensajes</button>
+
+  <h2 id="summaryTitle">Configuración</h2>
+  <div class="group" id="summary"><div class="row"><span style="color:var(--muted)">Aún no se ha configurado</span></div></div>
+
+  <footer>
+    <a id="screenLink" href="/pantalla" target="_blank">Abrir pantalla ›</a><br>
+    <span id="otherUrls"></span>
+  </footer>
+</main>
+
+<dialog id="setup">
+  <form method="dialog" id="setupForm">
+    <div class="sheet-head">
+      <button type="button" class="link" id="cancel">Cancelar</button>
+      <b id="sheetTitle">Nuevo temporizador</b>
+      <button type="submit" class="link strong" id="sheetGo">Iniciar</button>
+    </div>
+    <div class="sheet-body">
+      <div id="sceneFields" hidden>
+        <h2>Escena</h2>
+        <div class="group">
+          <div class="row"><input class="plain" id="sceneName" maxlength="40" placeholder="Nombre (p. ej. Ponencia 15 min)"></div>
+          <div class="row"><input class="plain" id="sceneMsg" maxlength="200" placeholder="Mensaje en pantalla (opcional)"></div>
+        </div>
+      </div>
+      <div class="segmented">
+        <span class="thumb"></span>
+        <label><input type="radio" name="mode" value="down" checked>Cuenta atrás</label>
+        <label><input type="radio" name="mode" value="up">Cuenta normal</label>
+      </div>
+
+      <h2>Fases</h2>
+      <div class="group" id="phaseRows"></div>
+
+      <h2>Repartir un total</h2>
+      <div class="group">
+        <div class="row"><div class="hms" data-hms="split" style="margin-left:0"></div><button type="button" class="small-btn" id="doSplit" style="margin-left:auto">Dividir en 3</button></div>
+      </div>
+      <p class="note">Divide el tiempo total en tres partes iguales.</p>
+
+      <div class="group" style="margin-top:22px">
+        <div class="row"><span>Tiempo total</span><span class="val" id="total">00:00:00</span></div>
+      </div>
+      <div class="err" id="err"></div>
+      <button type="button" class="link inline" id="asScene">Guardar como escena</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_PHASES = [600, 180, 120];
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---- Campos h/m/s ----
+  function buildHms(container) {
+    container.innerHTML = ['h', 'm', 's'].map((u) =>
+      `<input type="number" inputmode="numeric" min="0" max="${u === 'h' ? 99 : 59}" data-u="${u}" aria-label="${u}"><span>${u}</span>`
+    ).join('');
+    container.querySelectorAll('input').forEach((i) => {
+      i.addEventListener('focus', () => i.select());
+      i.addEventListener('input', updateTotal);
+    });
+  }
+  // La pantalla muestra hasta 99:59:59, así que el total se limita a ese máximo.
+  const MAX_SECS = 99 * 3600 + 59 * 60 + 59;
+  function readHms(container) {
+    const v = (u) => Math.max(0, parseInt(container.querySelector(`[data-u="${u}"]`).value, 10) || 0);
+    return Math.min(MAX_SECS, v('h') * 3600 + v('m') * 60 + v('s'));
+  }
+  function writeHms(container, secs) {
+    const set = (u, n) => (container.querySelector(`[data-u="${u}"]`).value = String(n).padStart(2, '0'));
+    set('h', Math.floor(secs / 3600)); set('m', Math.floor(secs / 60) % 60); set('s', secs % 60);
+  }
+
+  $('phaseRows').innerHTML = PHASES.map((p, i) =>
+    `<div class="row"><span class="chip" style="background:${p.color}"></span><span>${p.name}</span><div class="hms" data-hms="${i}"></div></div>`
+  ).join('');
+  document.querySelectorAll('[data-hms]').forEach(buildHms);
+  const phaseInputs = [0, 1, 2].map((i) => document.querySelector(`[data-hms="${i}"]`));
+  const splitInput = document.querySelector('[data-hms="split"]');
+
+  function updateTotal() {
+    $('total').textContent = formatHMS(phaseInputs.reduce((a, el) => a + readHms(el), 0));
+    $('err').textContent = '';
+  }
+
+  $('doSplit').addEventListener('click', () => {
+    const total = readHms(splitInput);
+    if (!total) { $('err').textContent = 'Escribe primero un tiempo total.'; return; }
+    const base = Math.floor(total / 3);
+    [base, base, total - 2 * base].forEach((s, i) => writeHms(phaseInputs[i], s));
+    updateTotal();
+  });
+
+  // La hoja sirve para iniciar un temporizador ('timer') o para crear/editar una escena ('scene').
+  let sheetMode = 'timer';
+  let editingId = null;
+
+  function setSheetMode(mode) {
+    sheetMode = mode;
+    $('sceneFields').hidden = mode !== 'scene';
+    $('asScene').hidden = mode === 'scene';
+    $('sheetTitle').textContent = mode === 'scene' ? (editingId ? 'Editar escena' : 'Nueva escena') : 'Nuevo temporizador';
+    $('sheetGo').textContent = mode === 'scene' ? 'Guardar' : 'Iniciar';
+  }
+
+  function openSetup(mode = 'timer', scene = null) {
+    const src = scene || Timer.state;
+    const phases = Array.isArray(src.phases) ? src.phases : DEFAULT_PHASES;
+    phases.forEach((secs, i) => writeHms(phaseInputs[i], secs));
+    writeHms(splitInput, phases.reduce((a, b) => a + b, 0));
+    document.querySelector(`input[name="mode"][value="${src.mode || 'down'}"]`).checked = true;
+    editingId = scene ? scene.id : null;
+    $('sceneName').value = scene ? scene.name : '';
+    $('sceneMsg').value = scene ? scene.message || '' : '';
+    setSheetMode(mode);
+    updateTotal();
+    $('setup').showModal();
+    if (mode === 'scene' && !scene) setTimeout(() => $('sceneName').focus(), 350);
+  }
+
+  $('cancel').addEventListener('click', () => $('setup').close());
+  $('setup').addEventListener('click', (e) => { if (e.target === $('setup')) $('setup').close(); });
+  $('asScene').addEventListener('click', () => {
+    setSheetMode('scene');
+    $('sceneName').focus();
+  });
+  $('setupForm').addEventListener('submit', (e) => {
+    const phases = phaseInputs.map(readHms);
+    const fail = (msg) => { e.preventDefault(); $('err').textContent = msg; };
+    if (phases.reduce((a, b) => a + b, 0) <= 0) return fail('El tiempo total debe ser mayor que cero.');
+    if (phases.reduce((a, b) => a + b, 0) > MAX_SECS) return fail('El tiempo total no puede superar 99:59:59.');
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    if (sheetMode === 'scene') {
+      const name = $('sceneName').value.trim();
+      if (!name) { $('sceneName').focus(); return fail('Ponle un nombre a la escena.'); }
+      Timer.actions.saveScene({
+        id: editingId || Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name, mode, phases, message: $('sceneMsg').value.trim(),
+      });
+    } else {
+      Timer.actions.start(mode, phases);
+      askTabletTimer(true);
+    }
+  });
+
+  // ---- Escenas ----
+  let editingScenes = false;
+  function renderScenes() {
+    const scenes = Timer.state.scenes || [];
+    if (!scenes.length) editingScenes = false;
+    $('scenes').classList.toggle('scenes-editing', editingScenes);
+    $('editScenes').hidden = !scenes.length;
+    $('editScenes').textContent = editingScenes ? 'OK' : 'Editar';
+    $('scenesNote').textContent = editingScenes
+      ? 'Toca una escena para modificarla o el botón rojo para borrarla.'
+      : scenes.length ? 'Toca una escena para iniciarla.' : 'Guarda temporizadores con nombre y empiézalos con un toque.';
+    $('scenes').innerHTML = scenes.map((sc) => {
+      const total = sc.phases.reduce((a, b) => a + b, 0);
+      const sub = `${formatHMS(total)} · ${sc.mode === 'down' ? 'Cuenta atrás' : 'Cuenta normal'}${sc.message ? ' · “' + esc(sc.message) + '”' : ''}`;
+      return `<div class="row scene" data-id="${esc(sc.id)}" role="button" tabindex="0">` +
+        (editingScenes ? `<button class="del" type="button" data-del="${esc(sc.id)}" aria-label="Borrar">−</button>` : '') +
+        `<span class="dots3">${PHASES.map((p) => `<i style="background:${p.color}"></i>`).join('')}</span>` +
+        `<span class="info"><b>${esc(sc.name)}</b><small>${sub}</small></span>` +
+        `<span class="play">▶</span><span class="chev">›</span></div>`;
+    }).join('') + '<div class="row add" id="addScene" role="button" tabindex="0">＋ Nueva escena</div>';
+  }
+
+  renderScenes();
+  $('editScenes').addEventListener('click', () => { editingScenes = !editingScenes; renderScenes(); });
+  $('scenes').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const sc = (Timer.state.scenes || []).find((x) => x.id === del.dataset.del);
+      if (sc && confirm(`¿Borrar la escena “${sc.name}”?`)) Timer.actions.deleteScene(sc.id);
+      return;
+    }
+    if (e.target.closest('#addScene')) { openSetup('scene'); return; }
+    const row = e.target.closest('[data-id]');
+    if (!row) return;
+    const sc = (Timer.state.scenes || []).find((x) => x.id === row.dataset.id);
+    if (!sc) return;
+    if (editingScenes) { openSetup('scene', sc); return; }
+    const c = Timer.compute();
+    const busy = c && Timer.state.status !== 'idle' && !c.finished;
+    if (busy && !confirm(`Hay un temporizador en marcha. ¿Iniciar “${sc.name}”?`)) return;
+    Timer.actions.startScene(sc.id);
+    askTabletTimer(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  $('scenes').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click();
+  });
+
+  // ---- Controles ----
+  $('main').addEventListener('click', () => {
+    const s = Timer.state;
+    const c = Timer.compute();
+    if (!c || s.status === 'idle' || c.finished) openSetup();
+    else Timer.actions.toggle();
+  });
+  $('reset').addEventListener('click', () => Timer.actions.reset());
+  $('next').addEventListener('click', () => Timer.actions.nextPhase());
+  document.querySelectorAll('[data-adj]').forEach((b) =>
+    b.addEventListener('click', () => Timer.actions.adjust(Number(b.dataset.adj)))
+  );
+
+  // ---- Mensajes ----
+  const RECENT_KEY = 'temporizador.mensajes';
+  function loadRecent() { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } }
+  function saveRecent(list) { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {} }
+  function renderRecent() {
+    const list = loadRecent();
+    $('recent').innerHTML = list.map((m) => `<button type="button" data-msg="${esc(m)}">${esc(m)}</button>`).join('');
+    $('clearRecent').hidden = !list.length;
+  }
+  $('clearRecent').addEventListener('click', () => {
+    if (!confirm('¿Borrar el historial de mensajes enviados?')) return;
+    saveRecent([]);
+    renderRecent();
+  });
+  function sendMessage(text) {
+    const msg = text.trim();
+    if (!msg) return;
+    Timer.actions.setMessage(msg);
+    saveRecent([msg, ...loadRecent().filter((m) => m !== msg)].slice(0, 8));
+    renderRecent();
+    $('msgInput').value = '';
+    $('msgInput').blur();
+  }
+  $('msgForm').addEventListener('submit', (e) => { e.preventDefault(); sendMessage($('msgInput').value); });
+  $('msgSend').addEventListener('click', () => sendMessage($('msgInput').value));
+  $('msgClear').addEventListener('click', () => Timer.actions.setMessage(''));
+  $('recent').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-msg]');
+    if (b) sendMessage(b.dataset.msg);
+  });
+  renderRecent();
+
+  // ---- Vista ----
+  function renderSummary(s) {
+    if (!Array.isArray(s.phases)) {
+      $('summary').innerHTML = '<div class="row"><span style="color:var(--muted)">Aún no se ha configurado</span></div>';
+      return;
+    }
+    const total = s.phases.reduce((a, b) => a + b, 0);
+    $('summary').innerHTML =
+      `<div class="row"><span>Modo</span><span class="val">${s.mode === 'down' ? 'Cuenta atrás' : 'Cuenta normal'}</span></div>` +
+      PHASES.map((p, i) => `<div class="row"><span class="chip" style="background:${p.color}"></span><span>${p.name}</span><span class="val">${formatHMS(s.phases[i])}</span></div>`).join('') +
+      `<div class="row"><span>Total</span><span class="val">${formatHMS(total)}</span></div>`;
+    $('bar').innerHTML = PHASES.map((p, i) => `<span style="width:${total ? (s.phases[i] / total) * 100 : 0}%"></span>`).join('') + '<div id="fill"></div>';
+  }
+
+  // ---- Qué se ve en la pantalla ----
+  $('onairTimer').addEventListener('click', () => Timer.actions.setScreen({ mode: 'timer' }));
+  Timer.onChange((s) => {
+    const scr = s.screen || {};
+    const text = scr.mode === 'media' && scr.media ? 'Anuncio en pantalla'
+      : scr.mode === 'lyrics' ? 'Letras en pantalla'
+      : scr.mode === 'black' ? 'Pantalla en negro'
+      : '';
+    $('onairBanner').title = scr.mode === 'media' && scr.media ? scr.media.name : scr.mode === 'lyrics' ? scr.title || '' : '';
+    $('onairBanner').hidden = !text;
+    if ($('onairText').textContent !== text) $('onairText').textContent = text;
+  });
+
+  Timer.onChange((s) => {
+    $('conn').classList.toggle('ok', Timer.online);
+    $('connText').textContent = Timer.online ? 'Conectado' : 'Sin conexión';
+    const key = JSON.stringify([s.mode, s.phases]);
+    if (key !== renderSummary.last) { renderSummary.last = key; renderSummary(s); }
+    const scenesKey = JSON.stringify(s.scenes || []);
+    if (scenesKey !== renderScenes.last) { renderScenes.last = scenesKey; renderScenes(); }
+
+    const msg = s.message || '';
+    $('pMsg').textContent = msg;
+    $('onscreen').hidden = !msg;
+    $('onscreenText').textContent = msg ? `En pantalla: “${msg}”` : '';
+    $('msgClear').disabled = !msg;
+
+    // Por internet no se ofrecen las direcciones de la red de la iglesia ni abrir la pantalla.
+    const viaInternet = !!window.MEDIOS_SALA;
+    $('screenLink').hidden = viaInternet;
+    $('connText').textContent = Timer.online ? (viaInternet ? 'Conectado por internet' : 'Conectado') : (viaInternet ? 'Sin conexión con MeDios' : 'Sin conexión');
+    const lan = viaInternet ? [] : Timer.urls.filter((u) => u !== location.origin);
+    $('otherUrls').innerHTML = lan.length
+      ? 'Desde otro dispositivo: ' + lan.map((u) => `<a href="${u}/control">${u}/control</a>`).join(', ')
+      : '';
+  });
+
+  // Incrustado en la ventana principal y escondido: no se dibuja; se revisa 3 veces por segundo.
+  const escondido = () => { try { const f = window.frameElement; return !!f && !f.getClientRects().length; } catch { return false; } };
+  function frame() {
+    if (escondido()) { setTimeout(() => requestAnimationFrame(frame), 300); return; }
+    const s = Timer.state;
+    const c = Timer.compute();
+    const idle = !c || s.status === 'idle';
+    const preview = $('preview');
+    // Minimalista: la fase solo da color al punto y a la barra (la tarjeta queda lisa).
+    const ph = idle ? '' : PHASES[c.phase].dot || PHASES[c.phase].color;
+    if (preview.style.getPropertyValue('--ph') !== ph) preview.style.setProperty('--ph', ph);
+    preview.classList.toggle('finished', !idle && c.finished);
+    preview.classList.toggle('paused', !idle && !c.finished && s.status === 'paused');
+    $('pTime').textContent = c ? c.text : '00:00:00';
+
+    let status, label, kind;
+    if (!c) { status = 'Sin configurar'; label = 'Nuevo'; kind = 'go'; }
+    else if (idle) { status = 'Listo'; label = 'Nuevo'; kind = 'go'; }
+    else if (c.finished) { status = 'Tiempo terminado'; label = 'Nuevo'; kind = 'go'; }
+    else if (s.status === 'paused') { status = `En pausa · ${PHASES[c.phase].name}`; label = 'Reanudar'; kind = 'go'; }
+    else { status = `En marcha · ${PHASES[c.phase].name}`; label = 'Pausar'; kind = 'pause'; }
+    $('pStatus').textContent = status;
+    const main = $('main');
+    if ($('mainLbl').textContent !== label) $('mainLbl').textContent = label;
+    main.classList.toggle('go', kind === 'go');
+    main.classList.toggle('pause', kind === 'pause');
+
+    const active = !idle;
+    $('reset').disabled = !c || (idle && !c.elapsed);
+    $('next').disabled = !active || c.finished;
+    document.querySelectorAll('[data-adj]').forEach((b) => (b.disabled = !active));
+
+    const fill = document.getElementById('fill');
+    if (fill) fill.style.width = c && c.total ? `${(c.elapsed / c.total) * 100}%` : '0%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+<script src="videos-control.js"></script>
+</body>
+</html>
