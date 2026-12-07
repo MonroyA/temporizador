@@ -91,6 +91,7 @@ tr:last-child td{border-bottom:0}
       <span class="c-aud"><i></i>Audio</span>
     </div>
     <figure class="map">
+      <div class="map-tip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-2a1.5 1.5 0 0 1 3 0V12M14 10.5a1.5 1.5 0 0 1 3 0V12M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.7-2.3L4.6 16a1.6 1.6 0 0 1 2.4-2.1L8 15"/></svg>Arrastra un cuadro: sus cables lo siguen</div>
       <svg viewBox="0 0 1220 740" role="img" aria-label="Mapa: la PC de MeDios manda HDMI al monitor principal, a Samsung y Sony (unidas) y al ATEM como Pantalla BDMI en la cámara 6; la PC Laptop manda su HDMI al ATEM en la cámara 4; MeDios y la PC Laptop van al switch de red; el audio de MeDios va a la consola y regresa por una interfaz USB-C.">
         <defs>
           <marker id="a-hdmi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="ah-hdmi" d="M0 0L10 5L0 10z"/></marker>
@@ -100,90 +101,9 @@ tr:last-child td{border-bottom:0}
           <marker id="a-new" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path class="ah-new" d="M0 0L10 5L0 10z"/></marker>
         </defs>
 
-        <!-- Cables (debajo de las cajas) -->
-        <path class="cab hdmi" d="M430 140V80H244" marker-end="url(#a-hdmi)"/>
-        <text class="lb hdmi" x="330" y="70" text-anchor="middle">HDMI</text>
-        <path class="cab hdmi" d="M380 230H300V180H244" marker-end="url(#a-hdmi)"/>
-        <path class="cab hdmi" d="M380 230H300V280H244" marker-end="url(#a-hdmi)"/>
-        <circle cx="300" cy="230" r="5.5" style="fill:var(--hdmi)"/>
-        <text class="lb hdmi" x="342" y="220" text-anchor="middle">HDMI</text>
-        <path class="cab hdmi" d="M680 268H856" marker-end="url(#a-hdmi)"/>
-        <text class="lb hdmi" x="768" y="258" text-anchor="middle">HDMI · Pantalla BDMI</text>
-        <path class="cab usb" d="M860 196H684" marker-end="url(#a-usb)"/>
-        <text class="lb usb" x="770" y="186" text-anchor="middle">USB-C · imagen del ATEM</text>
-        <path class="cab hdmi" d="M950 84V136" marker-end="url(#a-hdmi)"/>
-        <path class="cab hdmi" d="M1070 84V136" marker-end="url(#a-hdmi)"/>
-        <text class="lb hdmi" x="1010" y="116" text-anchor="middle">HDMI</text>
-        <!-- Nuevo: HDMI de la PC Laptop al ATEM -->
-        <path class="cab new" d="M160 550V705H1190V298H1166" marker-end="url(#a-new)"/>
-        <text class="lb new" x="675" y="694" text-anchor="middle">HDMI · 2º arte: lo elige MeDios en «Enviar a» y llega por la red</text>
-        <!-- Red (solo MeDios, PC Laptop y router) -->
-        <path class="cab net" d="M500 456V330" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
-        <text class="lb net" x="488" y="398" text-anchor="end">Ethernet</text>
-        <path class="cab net" d="M280 490H396" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
-        <text class="lb net" x="338" y="480" text-anchor="middle">Ethernet</text>
-        <path class="cab net" d="M500 606V520" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
-        <text class="lb net" x="512" y="568">Ethernet</text>
-        <!-- Audio: sale de MeDios a la consola y regresa por la interfaz USB-C -->
-        <path class="cab aud" d="M680 312H760V560H856" marker-end="url(#a-aud)"/>
-        <text class="lb aud" x="772" y="420">Audio 3.5 mm</text>
-        <text class="lb aud" x="772" y="436">(solo MeDios)</text>
-        <path class="cab aud" d="M860 592H700V434" marker-end="url(#a-aud)"/>
-        <text class="lb aud" x="690" y="512" text-anchor="end">Mezcla de</text>
-        <text class="lb aud" x="690" y="528" text-anchor="end">la consola</text>
-        <text class="lb aud" x="690" y="544" text-anchor="end">cable XLR</text>
-        <path class="cab usb" d="M640 380V334" marker-end="url(#a-usb)"/>
-        <text class="lb usb" x="652" y="362">USB-C</text>
-
-        <!-- Equipos -->
-        <rect class="dev" x="40" y="50" width="200" height="60" rx="14"/>
-        <text class="dt" x="140" y="76">Monitor principal</text><text class="ds" x="140" y="96">donde se maneja MeDios</text>
-        <rect class="dev" x="40" y="150" width="200" height="60" rx="14"/>
-        <text class="dt" x="140" y="176">Samsung</text><text class="ds" x="140" y="196">pantalla del templo</text>
-        <rect class="dev" x="40" y="250" width="200" height="60" rx="14"/>
-        <text class="dt" x="140" y="276">Sony</text><text class="ds" x="140" y="296">pantalla del templo</text>
-        <text class="lb hdmi" x="140" y="235" text-anchor="middle">unidas: muestran lo mismo</text>
-
-        <rect class="dev main" x="380" y="140" width="300" height="190" rx="18"/>
-        <text class="dt" x="530" y="174" style="font-size:20px">PC de MeDios</text>
-        <text class="ds" x="530" y="196">MeDios 1.2.29</text>
-        <text class="dl" x="404" y="232">• Letras, Biblia, videos, temporizador</text>
-        <text class="dl" x="404" y="256">• Decide qué sale en cada pantalla</text>
-        <text class="dl" x="404" y="280">• Recibe la imagen del ATEM</text>
-        <text class="dl" x="404" y="304">• OBS para la transmisión</text>
-
-        <rect class="dev" x="860" y="20" width="300" height="64" rx="14"/>
-        <text class="dt" x="1010" y="47">Cámaras</text><text class="ds" x="1010" y="67">salida HDMI</text>
-
-        <rect class="dev" x="860" y="140" width="300" height="200" rx="18"/>
-        <text class="dt" x="1010" y="172" style="font-size:20px">ATEM Mini</text>
-        <text class="ds" x="1010" y="193">mezclador de video · sin red</text>
-        <g>
-          <circle class="pin" cx="892" cy="232" r="12"/><text class="pn" x="892" y="236">·</text><text class="dl" x="914" y="236">Cámaras</text>
-          <circle class="pin" cx="892" cy="268" r="12"/><text class="pn" x="892" y="272">6</text><text class="dl" x="914" y="272">Pantalla BDMI · MeDios</text>
-          <circle class="pin nuevo" cx="892" cy="298" r="12"/><text class="pn" x="892" y="302">4</text><text class="dl" x="914" y="302">PC Laptop · 2º arte</text>
-        </g>
-
-        <rect class="dev" x="400" y="460" width="200" height="60" rx="14"/>
-        <text class="dt" x="500" y="486">Switch de red</text><text class="ds" x="500" y="506">MeDios y PC Laptop</text>
-        <rect class="dev" x="400" y="610" width="200" height="60" rx="14"/>
-        <text class="dt" x="500" y="636">Router Wi-Fi</text><text class="ds" x="500" y="656">internet</text>
-
-        <rect class="dev" x="560" y="380" width="170" height="54" rx="14"/>
-        <text class="dt" x="645" y="403" style="font-size:15px">Interfaz de audio</text><text class="ds" x="645" y="422">USB-C</text>
-
-        <rect class="dev nuevo" x="40" y="430" width="240" height="120" rx="18"/>
-        <text class="dt" x="160" y="462" style="font-size:19px">PC Laptop</text>
-        <text class="ds" x="160" y="483">Letras remoto 1.1.0</text>
-        <text class="dl" x="60" y="512">• Maneja las letras</text>
-        <text class="dl" x="60" y="534">• Su HDMI es salida de MeDios</text>
-
-        <rect class="dev" x="860" y="520" width="300" height="100" rx="18"/>
-        <text class="dt" x="1010" y="552">Consola de audio</text>
-        <text class="ds" x="1010" y="575">micrófonos e instrumentos</text>
-        <text class="ds" x="1010" y="597">salida principal → bocinas</text>
       </svg>
       <figcaption>El ATEM no va conectado a la red: se maneja con sus botones. Lo nuevo va en rosa.</figcaption>
+      <button type="button" class="map-orden" id="mapOrden" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Acomodar como estaba</button>
       <button type="button" class="map-full" id="mapFull" title="Ver el mapa en pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Pantalla completa</span></button>
       <div class="map-gira" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="9" height="16" rx="2"/><path d="M19 13a5 5 0 0 1-5 5M17 20l-3-2 3-2"/></svg>Desliza o gira el teléfono</div>
     </figure>
@@ -291,13 +211,375 @@ tr:last-child td{border-bottom:0}
   </div>
 </section>
 <script>
+// Mapa vivo: cada cuadro se puede arrastrar (mouse o dedo) y sus cables se vuelven a trazar
+// buscando el mejor camino: líneas rectas en ángulo, sin pasar por encima de otros cuadros.
+// Las posiciones se guardan en este navegador; «Acomodar como estaba» las devuelve.
 {
-  for (const p of document.querySelectorAll('.map path.cab:not(.wifi)')) {
-    const f = p.cloneNode(false);
-    f.removeAttribute('marker-end'); f.removeAttribute('marker-start');
-    f.setAttribute('class', 'flow');
-    p.after(f);
+  const svg = document.querySelector('figure.map > svg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const VB = { w: 1220, h: 740 };
+  const CLAVE = 'mapa-conexiones-posiciones-v1';
+  const t = (x, y, txt, cls, extra = '') => `<text class="${cls}" x="${x}" y="${y}"${extra}>${txt}</text>`;
+  const titulo = (w, y, txt, size) => t(w / 2, y, txt, 'dt', size ? ` style="font-size:${size}px"` : '');
+  const sub = (w, y, txt) => t(w / 2, y, txt, 'ds');
+  const pin = (y, n, txt, nuevo) => `<circle class="pin${nuevo ? ' nuevo' : ''}" cx="32" cy="${y}" r="12"/>${t(32, y + 4, n, 'pn')}${t(54, y + 4, txt, 'dl')}`;
+
+  // ---- Equipos (posición original = la del mapa de la presentación) ----
+  const NODOS = [
+    { id: 'mon', x: 40, y: 50, w: 200, h: 60, html: (w) => titulo(w, 26, 'Monitor principal') + sub(w, 46, 'donde se maneja MeDios') },
+    { id: 'sam', x: 40, y: 150, w: 200, h: 60, html: (w) => titulo(w, 26, 'Samsung') + sub(w, 46, 'pantalla del templo') },
+    { id: 'sony', x: 40, y: 250, w: 200, h: 60, html: (w) => titulo(w, 26, 'Sony') + sub(w, 46, 'pantalla del templo') },
+    { id: 'medios', x: 380, y: 140, w: 300, h: 190, cls: 'main', html: (w) => titulo(w, 34, 'PC de MeDios', 20) + sub(w, 56, 'MeDios 1.2.29')
+      + t(24, 92, '• Letras, Biblia, videos, temporizador', 'dl') + t(24, 116, '• Decide qué sale en cada pantalla', 'dl')
+      + t(24, 140, '• Recibe la imagen del ATEM', 'dl') + t(24, 164, '• OBS para la transmisión', 'dl') },
+    { id: 'cam', x: 860, y: 20, w: 300, h: 64, html: (w) => titulo(w, 27, 'Cámaras') + sub(w, 47, 'salida HDMI') },
+    { id: 'atem', x: 860, y: 140, w: 300, h: 200, html: (w) => titulo(w, 32, 'ATEM Mini', 20) + sub(w, 53, 'mezclador de video · sin red')
+      + pin(92, '·', 'Cámaras') + pin(128, '6', 'Pantalla BDMI · MeDios') + pin(158, '4', 'PC Laptop · 2º arte', true) },
+    { id: 'sw', x: 400, y: 460, w: 200, h: 60, html: (w) => titulo(w, 26, 'Switch de red') + sub(w, 46, 'MeDios y PC Laptop') },
+    { id: 'router', x: 400, y: 610, w: 200, h: 60, html: (w) => titulo(w, 26, 'Router Wi-Fi') + sub(w, 46, 'internet') },
+    { id: 'intf', x: 560, y: 380, w: 170, h: 54, html: (w) => titulo(w, 23, 'Interfaz de audio', 15) + sub(w, 42, 'USB-C') },
+    { id: 'laptop', x: 40, y: 430, w: 240, h: 120, cls: 'nuevo', html: (w) => titulo(w, 32, 'PC Laptop', 19) + sub(w, 53, 'Letras remoto 1.1.0')
+      + t(20, 82, '• Maneja las letras', 'dl') + t(20, 104, '• Su HDMI es salida de MeDios', 'dl') },
+    { id: 'consola', x: 860, y: 520, w: 300, h: 100, html: (w) => titulo(w, 32, 'Consola de audio') + sub(w, 55, 'micrófonos e instrumentos') + sub(w, 77, 'salida principal → bocinas') },
+  ];
+  // ---- Cables: de → a, tipo, etiqueta (líneas) y si va en las dos direcciones ----
+  const CABLES = [
+    { de: 'medios', a: 'mon', t: 'hdmi', lb: ['HDMI'] },
+    { de: 'medios', a: 'sam', t: 'hdmi', lb: ['HDMI'], grupo: 'pant' },
+    { de: 'medios', a: 'sony', t: 'hdmi', grupo: 'pant' },
+    { de: 'medios', a: 'atem', t: 'hdmi', lb: ['HDMI · Pantalla BDMI'] },
+    { de: 'atem', a: 'medios', t: 'usb', lb: ['USB-C · imagen del ATEM'] },
+    { de: 'cam', a: 'atem', t: 'hdmi', lb: ['HDMI'] },
+    { de: 'cam', a: 'atem', t: 'hdmi' },
+    { de: 'laptop', a: 'atem', t: 'new', lb: ['HDMI · 2º arte: lo elige MeDios en «Enviar a» y llega por la red'] },
+    { de: 'sw', a: 'medios', t: 'net', ambos: true, lb: ['Ethernet'] },
+    { de: 'laptop', a: 'sw', t: 'net', ambos: true, lb: ['Ethernet'] },
+    { de: 'router', a: 'sw', t: 'net', ambos: true, lb: ['Ethernet'] },
+    { de: 'medios', a: 'consola', t: 'aud', lb: ['Audio 3.5 mm', '(solo MeDios)'] },
+    { de: 'consola', a: 'intf', t: 'aud', lb: ['Mezcla de', 'la consola', 'cable XLR'] },
+    { de: 'intf', a: 'medios', t: 'usb', lb: ['USB-C'] },
+  ];
+  // Con los cuadros en su lugar, los cables van por los recorridos dibujados a mano.
+  const ORIG = [["M430 140V80H244",[[330,70,"middle"]]],["M380 230H300V180H244",[[342,220,"middle"]]],["M380 230H300V280H244",[]],["M680 268H856",[[768,258,"middle"]]],["M860 196H684",[[770,186,"middle"]]],["M950 84V136",[[1010,116,"middle"]]],["M1070 84V136",[]],["M160 550V705H1190V298H1166",[[675,694,"middle"]]],["M500 456V330",[[488,398,"end"]]],["M280 490H396",[[338,480,"middle"]]],["M500 606V520",[[512,568,"start"]]],["M680 312H760V560H856",[[772,420,"start"],[772,436,"start"]]],["M860 592H700V434",[[690,512,"end"],[690,528,"end"],[690,544,"end"]]],["M640 380V334",[[652,362,"start"]]]];
+  CABLES.forEach((c, i) => { c.orig = ORIG[i]; });
+  const porId = Object.fromEntries(NODOS.map((n) => [n.id, n]));
+  function movido() { return NODOS.some((n) => n.x !== ORIGINAL[n.id].x || n.y !== ORIGINAL[n.id].y); }
+  const ORIGINAL = Object.fromEntries(NODOS.map((n) => [n.id, { x: n.x, y: n.y }]));
+  try { const g = JSON.parse(localStorage.getItem(CLAVE) || '{}'); for (const [id, p] of Object.entries(g)) if (porId[id] && p) Object.assign(porId[id], { x: +p.x, y: +p.y }); } catch {}
+
+  // ---- Dibujo: cables abajo, cuadros encima ----
+  const capaCab = document.createElementNS(NS, 'g'), capaNod = document.createElementNS(NS, 'g');
+  capaCab.setAttribute('class', 'capa-cables'); capaNod.setAttribute('class', 'capa-nodos');
+  svg.append(capaCab, capaNod);
+  for (const c of CABLES) {
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = `<path class="cab ${c.t}"/><path class="flow"/>${(c.lb || []).map((l) => `<text class="lb ${c.t}">${l}</text>`).join('')}`;
+    c.cab = g.children[0]; c.flow = g.children[1]; c.textos = [...g.querySelectorAll('text')];
+    c.cab.setAttribute('marker-end', `url(#a-${c.t})`);
+    if (c.ambos) c.cab.setAttribute('marker-start', `url(#a-${c.t})`);
+    capaCab.appendChild(g);
   }
+  // Las etiquetas van en su propia capa, encima de todas las líneas, para que siempre se lean.
+  const capaEtq = document.createElementNS(NS, 'g');
+  capaEtq.setAttribute('class', 'capa-etiquetas');
+  for (const c of CABLES) capaEtq.append(...c.textos);
+  svg.insertBefore(capaEtq, capaNod);
+  const nudo = document.createElementNS(NS, 'circle');
+  nudo.setAttribute('r', '5.5'); nudo.setAttribute('class', 'nudo'); capaCab.appendChild(nudo);
+  const unidas = document.createElementNS(NS, 'text');
+  unidas.setAttribute('class', 'lb hdmi'); unidas.setAttribute('text-anchor', 'middle'); unidas.textContent = 'unidas: muestran lo mismo';
+  for (const n of NODOS) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'nodo'); g.dataset.id = n.id;
+    g.innerHTML = `<rect class="dev${n.cls ? ' ' + n.cls : ''}" width="${n.w}" height="${n.h}" rx="${n.h > 90 ? 18 : 14}"/>` + n.html(n.w);
+    n.g = g; capaNod.appendChild(g);
+  }
+  capaNod.appendChild(unidas);
+
+  // ---- Trazado de cables ----
+  const LADOS = { L: [-1, 0], R: [1, 0], T: [0, -1], B: [0, 1] };
+  const STUB = 24, GAP = 4, PAD = 10;
+  const puerto = (n, s, f) => s === 'L' ? [n.x - GAP, n.y + f * n.h] : s === 'R' ? [n.x + n.w + GAP, n.y + f * n.h] : s === 'T' ? [n.x + f * n.w, n.y - GAP] : [n.x + f * n.w, n.y + n.h + GAP];
+  const cajaCorta = (n) => ({ l: n.x - PAD, t: n.y - PAD, r: n.x + n.w + PAD, b: n.y + n.h + PAD });
+  // ¿El segmento (horizontal o vertical) pasa por dentro de la caja?
+  const cruza = ([x1, y1], [x2, y2], c) => {
+    if (y1 === y2) return y1 > c.t && y1 < c.b && Math.max(x1, x2) > c.l && Math.min(x1, x2) < c.r;
+    return x1 > c.l && x1 < c.r && Math.max(y1, y2) > c.t && Math.min(y1, y2) < c.b;
+  };
+  const limpia = (pts) => {
+    const r = [];
+    for (const p of pts) {
+      const q = r[r.length - 1];
+      if (q && Math.abs(q[0] - p[0]) < 0.5 && Math.abs(q[1] - p[1]) < 0.5) continue;
+      r.push([Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
+    }
+    for (let i = r.length - 2; i > 0; i--) { const [a, b, c] = [r[i - 1], r[i], r[i + 1]]; if ((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])) r.splice(i, 1); }
+    return r;
+  };
+  let usados = []; // segmentos ya trazados (para no encimar cables)
+  function puntaje(pts, A, B, grupo) {
+    let s = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      s += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
+      for (const n of NODOS) {
+        if ((n === A && i === 0) || (n === B && i === pts.length - 2)) continue;
+        if (cruza(p, q, cajaCorta(n))) s += 1400;
+      }
+      for (const u of usados) {
+        if (grupo && u.grupo === grupo) continue;
+        const [a, b] = u.seg;
+        if (p[1] === q[1] && a[1] === b[1] && Math.abs(p[1] - a[1]) < 7) { const o = Math.min(Math.max(p[0], q[0]), Math.max(a[0], b[0])) - Math.max(Math.min(p[0], q[0]), Math.min(a[0], b[0])); if (o > 8) s += 220 + o; }
+        // Cruzar otro cable (uno horizontal y otro vertical) también cuenta.
+        if (p[1] === q[1] && a[0] === b[0] && a[0] > Math.min(p[0], q[0]) + 2 && a[0] < Math.max(p[0], q[0]) - 2 && p[1] > Math.min(a[1], b[1]) + 2 && p[1] < Math.max(a[1], b[1]) - 2) s += 280;
+        if (p[0] === q[0] && a[1] === b[1] && a[1] > Math.min(p[1], q[1]) + 2 && a[1] < Math.max(p[1], q[1]) - 2 && p[0] > Math.min(a[0], b[0]) + 2 && p[0] < Math.max(a[0], b[0]) - 2) s += 280;
+        if (p[0] === q[0] && a[0] === b[0] && Math.abs(p[0] - a[0]) < 7) { const o = Math.min(Math.max(p[1], q[1]), Math.max(a[1], b[1])) - Math.max(Math.min(p[1], q[1]), Math.min(a[1], b[1])); if (o > 8) s += 220 + o; }
+      }
+    }
+    for (const p of pts) if (p[0] < 8 || p[0] > VB.w - 8 || p[1] < 8 || p[1] > VB.h - 8) s += 2000;
+    return s + (pts.length - 2) * 28;
+  }
+  function candidatos(p0, s0, p1, s1, fijoX, fijoY) {
+    const [dx0, dy0] = LADOS[s0], [dx1, dy1] = LADOS[s1];
+    const a = [p0[0] + dx0 * STUB, p0[1] + dy0 * STUB], b = [p1[0] + dx1 * STUB, p1[1] + dy1 * STUB];
+    const xs = new Set([(a[0] + b[0]) / 2]), ys = new Set([(a[1] + b[1]) / 2]);
+    if (fijoX != null) { xs.clear(); xs.add(fijoX); }
+    if (fijoY != null) { ys.clear(); ys.add(fijoY); }
+    if (fijoX == null && fijoY == null) for (const n of NODOS) { xs.add(n.x - PAD - 14); xs.add(n.x + n.w + PAD + 14); ys.add(n.y - PAD - 14); ys.add(n.y + n.h + PAD + 14); }
+    const medios = [];
+    if (fijoX == null && fijoY == null) { medios.push([[b[0], a[1]]], [[a[0], b[1]]]); }
+    if (fijoY == null) for (const x of xs) medios.push([[x, a[1]], [x, b[1]]]);
+    if (fijoX == null) for (const y of ys) medios.push([[a[0], y], [b[0], y]]);
+    return medios.map((m) => limpia([p0, a, ...m, b, p1]));
+  }
+  // Mejor recorrido para un cable con lados ya elegidos (o probando los 16 pares de lados).
+  function mejor(c, lados, fs) {
+    const A = porId[c.de], B = porId[c.a];
+    let best = null;
+    const pares = lados ? [lados] : Object.keys(LADOS).flatMap((s0) => Object.keys(LADOS).map((s1) => [s0, s1]));
+    for (const [s0, s1] of pares) {
+      const p0 = puerto(A, s0, fs ? fs[0] : 0.5), p1 = puerto(B, s1, fs ? fs[1] : 0.5);
+      const fx = c.fijoX != null && (s0 === 'L' || s0 === 'R') ? c.fijoX : null;
+      const fy = c.fijoY != null && (s0 === 'T' || s0 === 'B') ? c.fijoY : null;
+      for (const pts of candidatos(p0, s0, p1, s1, fx, fy)) {
+        // No volver hacia adentro del propio cuadro al salir o al llegar.
+        const v0 = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]], d0 = LADOS[s0];
+        if (v0[0] * d0[0] + v0[1] * d0[1] <= 0) continue;
+        const k = pts.length, v1 = [pts[k - 2][0] - pts[k - 1][0], pts[k - 2][1] - pts[k - 1][1]], d1 = LADOS[s1];
+        if (v1[0] * d1[0] + v1[1] * d1[1] <= 0) continue;
+        const ca = [A.x + A.w / 2, A.y + A.h / 2], cb = [B.x + B.w / 2, B.y + B.h / 2];
+        const mira = (d0[0] * (cb[0] - ca[0]) + d0[1] * (cb[1] - ca[1]) < 0 ? 160 : 0) + (d1[0] * (ca[0] - cb[0]) + d1[1] * (ca[1] - cb[1]) < 0 ? 160 : 0);
+        const sc = puntaje(pts, A, B, c.grupo) + mira;
+        if (!best || sc < best.sc) best = { sc, pts, s0, s1 };
+      }
+    }
+    return best;
+  }
+  function trazar() {
+    if (!movido()) { pintarOriginal(); return; }
+    // Solo se vuelven a trazar los cables de los cuadros que se movieron (o los que un cuadro movido tapa);
+    // los demás se quedan en su recorrido dibujado a mano.
+    const mov = new Set(NODOS.filter((n) => n.x !== ORIGINAL[n.id].x || n.y !== ORIGINAL[n.id].y).map((n) => n.id));
+    for (const c of CABLES) {
+      c.fijoX = c.fijoY = null;
+      c.op = c.op || leeRuta(c.orig[0]);
+      c.usaOrig = !mov.has(c.de) && !mov.has(c.a) && !c.op.some((p, i) => i > 0 && NODOS.some((n) => mov.has(n.id) && cruza(c.op[i - 1], p, cajaCorta(n))));
+    }
+    for (const c of CABLES) if (c.grupo && CABLES.some((o) => o.grupo === c.grupo && !o.usaOrig)) c.usaOrig = false;
+    const AUTO = CABLES.filter((c) => !c.usaOrig);
+    const fijos = () => CABLES.filter((c) => c.usaOrig).flatMap((c) => c.op.slice(1).map((p, i) => ({ seg: [c.op[i], p], grupo: c.grupo })));
+    // 1) Lados de cada cable (con el puerto al centro del lado).
+    usados = fijos();
+    for (const c of AUTO) { const r = mejor(c); c.s0 = r.s0; c.s1 = r.s1; c.pts = r.pts; }
+    // Los cables de un grupo (Samsung y Sony) salen juntos por el mismo lado.
+    const grupos = {};
+    for (const c of AUTO) if (c.grupo) (grupos[c.grupo] = grupos[c.grupo] || []).push(c);
+    for (const lista of Object.values(grupos)) { const s = lista[0].s0; for (const c of lista) { c.s0 = s; const r = mejor(c, [s, null].map((x, i) => x || c.s1)); c.s1 = r.s1; } }
+    // 2) Repartir los puertos a lo largo de cada lado, ordenados según hacia dónde van.
+    const enLado = {};
+    const anota = (n, s, c, fin) => { const k = n + s; (enLado[k] = enLado[k] || []).push({ c, fin }); };
+    for (const c of AUTO) { anota(c.de, c.s0, c, 0); anota(c.a, c.s1, c, 1); }
+    for (const [k, lista] of Object.entries(enLado)) {
+      const s = k.slice(-1), vertical = s === 'L' || s === 'R';
+      const otro = (e) => { const n = porId[e.fin ? e.c.de : e.c.a]; return vertical ? n.y + n.h / 2 : n.x + n.w / 2; };
+      // Un grupo cuenta como un solo puerto.
+      const items = [];
+      for (const e of lista) { const g = e.c.grupo && !e.fin ? items.find((i) => i.grupo === e.c.grupo) : null; if (g) g.es.push(e); else items.push({ grupo: e.fin ? null : e.c.grupo, es: [e], o: otro(e) }); }
+      for (const it of items) it.o = it.es.reduce((s, e) => s + otro(e), 0) / it.es.length;
+      items.sort((a, b) => a.o - b.o);
+      items.forEach((it, i) => { const f = items.length === 1 ? 0.5 : 0.2 + 0.6 * i / (items.length - 1); for (const e of it.es) e.c[e.fin ? 'f1' : 'f0'] = f; });
+    }
+    // 3) Recorrido final de cada cable (los largos primero, para que los cortos esquiven).
+    usados = fijos();
+    for (const lista of Object.values(grupos)) {
+      const A = porId[lista[0].de], s = lista[0].s0, p0 = puerto(A, s, lista[0].f0), d = LADOS[s];
+      const objetivo = lista.map((c) => { const B = porId[c.a]; return d[0] ? B.x + (d[0] > 0 ? -1 : 1) * 0 : B.y; });
+      if (d[0]) { const fin = lista.map((c) => { const B = porId[c.a]; return d[0] > 0 ? B.x - STUB : B.x + B.w + STUB; }); const lim = d[0] > 0 ? Math.min(...fin) : Math.max(...fin); const x = (p0[0] + d[0] * STUB + lim) / 2; for (const c of lista) c.fijoX = Math.abs(lim - p0[0]) > STUB * 2 ? x : null; }
+      else { const fin = lista.map((c) => { const B = porId[c.a]; return d[1] > 0 ? B.y - STUB : B.y + B.h + STUB; }); const lim = d[1] > 0 ? Math.min(...fin) : Math.max(...fin); const y = (p0[1] + d[1] * STUB + lim) / 2; for (const c of lista) c.fijoY = Math.abs(lim - p0[1]) > STUB * 2 ? y : null; }
+      void objetivo;
+    }
+    const orden = [...AUTO].sort((a, b) => { const A1 = porId[a.de], B1 = porId[a.a], A2 = porId[b.de], B2 = porId[b.a]; return (Math.abs(A2.x - B2.x) + Math.abs(A2.y - B2.y)) - (Math.abs(A1.x - B1.x) + Math.abs(A1.y - B1.y)); });
+    // Si los dos extremos están casi alineados y se miran de frente, se alinean: línea recta sin escalón.
+    for (const c of AUTO) {
+      if (c.grupo) continue;
+      const A = porId[c.de], B = porId[c.a], h0 = c.s0 === 'L' || c.s0 === 'R', h1 = c.s1 === 'L' || c.s1 === 'R';
+      if (h0 !== h1 || LADOS[c.s0][0] + LADOS[c.s1][0] !== 0 || LADOS[c.s0][1] + LADOS[c.s1][1] !== 0) continue;
+      const p0 = puerto(A, c.s0, c.f0), p1 = puerto(B, c.s1, c.f1), i = h0 ? 1 : 0;
+      if (Math.abs(p0[i] - p1[i]) > 26) continue;
+      const v = (p0[i] + p1[i]) / 2, fa = h0 ? (v - A.y) / A.h : (v - A.x) / A.w, fb = h0 ? (v - B.y) / B.h : (v - B.x) / B.w;
+      if (fa > 0.1 && fa < 0.9 && fb > 0.1 && fb < 0.9) { c.f0 = fa; c.f1 = fb; }
+    }
+    const ruta = (c) => { const r = mejor(c, [c.s0, c.s1], [c.f0, c.f1]) || mejor(c); c.pts = r.pts; };
+    const anotaSegs = (c) => { for (let i = 0; i < c.pts.length - 1; i++) usados.push({ seg: [c.pts[i], c.pts[i + 1]], grupo: c.grupo, c }); };
+    for (const c of orden) { ruta(c); anotaSegs(c); }
+    // Segunda vuelta: cada cable se vuelve a trazar conociendo a todos los demás.
+    for (const c of orden) { usados = usados.filter((u) => u.c !== c); ruta(c); anotaSegs(c); }
+    pintar();
+  }
+  // Convierte un recorrido «M x y H x V y…» en puntos.
+  function leeRuta(d) {
+    const pts = []; let x = 0, y = 0;
+    for (const [, cmd, a, b] of d.matchAll(/([MHV])\s*(-?[\d.]+)(?:[ ,](-?[\d.]+))?/g)) {
+      if (cmd === 'M') { x = +a; y = +b; } else if (cmd === 'H') x = +a; else y = +a;
+      pts.push([x, y]);
+    }
+    return pts;
+  }
+  function pintarOriginal() {
+    for (const c of CABLES) {
+      c.cab.setAttribute('d', c.orig[0]); c.flow.setAttribute('d', c.orig[0]);
+      c.textos.forEach((tx, i) => { const [x, y, an] = c.orig[1][i]; tx.setAttribute('x', x); tx.setAttribute('y', y); tx.setAttribute('text-anchor', an); });
+    }
+    nudo.style.display = ''; nudo.setAttribute('cx', 300); nudo.setAttribute('cy', 230);
+    unidas.setAttribute('x', 140); unidas.setAttribute('y', 235);
+    for (const n of NODOS) n.g.setAttribute('transform', `translate(${n.x} ${n.y})`);
+  }
+  const ancho = (txt) => txt.length * 6.9;
+  // Caja que ocupa una etiqueta (para que no se encimen entre sí ni sobre los cuadros).
+  const cajaEtiqueta = (x, y, an, w, k) => { const l = an === 'middle' ? x - w / 2 : an === 'end' ? x - w : x; return { l: l - 3, r: l + w + 3, t: y - 12 - (k - 1) * 16, b: y + 4 }; };
+  const chocan = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+  function pintar() {
+    const ocupadas = NODOS.map((n) => ({ l: n.x - 4, r: n.x + n.w + 4, t: n.y - 4, b: n.y + n.h + 4 }));
+    // Primero los cables que siguen en su recorrido original (sus etiquetas no se mueven).
+    for (const c of CABLES) {
+      if (!c.usaOrig) continue;
+      c.pts = c.op;
+      c.cab.setAttribute('d', c.orig[0]); c.flow.setAttribute('d', c.orig[0]);
+      c.textos.forEach((tx, i) => { const [x, y, an] = c.orig[1][i]; tx.setAttribute('x', x); tx.setAttribute('y', y); tx.setAttribute('text-anchor', an); ocupadas.push(cajaEtiqueta(x, y, an, ancho(tx.textContent), 1)); });
+    }
+    // Las líneas de los cables también estorban (un poco) a las etiquetas.
+    const lineas = [];
+    for (const c of CABLES) {
+      if (!c.usaOrig) { const d = 'M' + c.pts.map((p) => p.join(' ')).join('L'); c.cab.setAttribute('d', d); c.flow.setAttribute('d', d); }
+      for (let i = 0; i < c.pts.length - 1; i++) { const p = c.pts[i], q = c.pts[i + 1]; lineas.push({ c, l: Math.min(p[0], q[0]) - 2, r: Math.max(p[0], q[0]) + 2, t: Math.min(p[1], q[1]) - 2, b: Math.max(p[1], q[1]) + 2 }); }
+    }
+    // Las etiquetas más largas escogen lugar primero.
+    const anchoDe = (c) => Math.max(0, ...c.textos.map((x) => ancho(x.textContent))) * c.textos.length;
+    for (const c of CABLES.filter((x) => !x.usaOrig).sort((a, b) => anchoDe(b) - anchoDe(a))) {
+      if (!c.textos.length) continue;
+      // Etiqueta en el tramo más cómodo donde no choque con otra etiqueta ni con un cuadro:
+      // primero los horizontales donde quepa, luego los demás, del más largo al más corto.
+      const segs = [];
+      for (let i = 0; i < c.pts.length - 1; i++) { const p = c.pts[i], q = c.pts[i + 1]; segs.push({ p, q, h: p[1] === q[1], len: Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) }); }
+      const w = Math.max(...c.textos.map((x) => ancho(x.textContent)));
+      const k = c.textos.length;
+      const lugar = (s, lado) => s.h
+        ? { x: (s.p[0] + s.q[0]) / 2, y: lado ? s.p[1] + 18 + (k - 1) * 16 : s.p[1] - 9, an: 'middle' }
+        : { x: lado ? s.p[0] - 11 : s.p[0] + 11, y: (s.p[1] + s.q[1]) / 2 + 4 + (k - 1) * 8, an: lado ? 'end' : 'start' };
+      const opciones = [...segs.filter((s) => s.h && s.len >= w + 16), ...segs.filter((s) => !(s.h && s.len >= w + 16))].sort((a, b) => (b.h && b.len >= w + 16) - (a.h && a.len >= w + 16) || b.len - a.len);
+      // Cada lugar posible (también deslizando la etiqueta a lo largo de los tramos horizontales) se
+      // califica por cuánto se encima con cuadros y otras etiquetas; gana el que menos estorba.
+      const encima = (B) => { let a = 0; for (const o of ocupadas) { const x = Math.min(o.r, B.r) - Math.max(o.l, B.l), y = Math.min(o.b, B.b) - Math.max(o.t, B.t); if (x > 0 && y > 0) a += x * y; } for (const o of lineas) { if (o.c === c) continue; const x = Math.min(o.r, B.r) - Math.max(o.l, B.l), y = Math.min(o.b, B.b) - Math.max(o.t, B.t); if (x > 0 && y > 0) a += x * y * 0.15 + 12; } return a; };
+      let elegido = null, mejor = Infinity;
+      opciones.forEach((s, orden) => {
+        for (const lado of [0, 1]) {
+          const base = lugar(s, lado);
+          const xs = [base.x];
+          if (s.h) { const a = Math.min(s.p[0], s.q[0]) + w / 2 + 6, b = Math.max(s.p[0], s.q[0]) - w / 2 - 6; for (let t = 0; t <= 1; t += 0.125) xs.push(a <= b ? a + (b - a) * t : base.x + (t - 0.5) * 2 * (w / 2)); }
+          for (const x of xs) {
+            const L = { ...base, x };
+            const B = cajaEtiqueta(L.x, L.y, L.an, w, k);
+            const fuera = Math.max(0, 4 - B.l) + Math.max(0, B.r - VB.w + 4) + Math.max(0, 4 - B.t) + Math.max(0, B.b - VB.h + 4);
+            const sobra = s.h ? Math.max(0, w + 16 - s.len) : 40;
+            const nota = encima(B) * 4 + fuera * 400 + sobra * 3 + orden * 6 + lado * 2 + Math.abs(x - base.x) * 0.05;
+            if (nota < mejor) { mejor = nota; elegido = L; }
+          }
+        }
+      });
+      // Que nunca se salga del dibujo.
+      { const B = cajaEtiqueta(elegido.x, elegido.y, elegido.an, w, k); if (B.l < 4) elegido.x += 4 - B.l; if (B.r > VB.w - 4) elegido.x -= B.r - VB.w + 4; }
+      ocupadas.push(cajaEtiqueta(elegido.x, elegido.y, elegido.an, w, k));
+      c.textos.forEach((tx, i) => { tx.setAttribute('x', elegido.x); tx.setAttribute('y', elegido.y - (k - 1 - i) * 16); tx.setAttribute('text-anchor', elegido.an); });
+    }
+    // Punto donde se separan Samsung y Sony.
+    const g = CABLES.filter((c) => c.grupo === 'pant');
+    let punto = null;
+    if (g.length === 2) { const [a, b] = g.map((c) => c.pts); for (let i = 1; i < Math.min(a.length, b.length); i++) { if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1]) { punto = a[i - 1]; break; } } }
+    nudo.style.display = punto && (punto[0] !== g[0].pts[0][0] || punto[1] !== g[0].pts[0][1]) ? '' : 'none';
+    if (punto) { nudo.setAttribute('cx', punto[0]); nudo.setAttribute('cy', punto[1]); }
+    // «unidas…» entre Samsung y Sony.
+    const S = porId.sam, Y = porId.sony;
+    unidas.setAttribute('x', (S.x + S.w / 2 + Y.x + Y.w / 2) / 2);
+    unidas.setAttribute('y', (Math.min(S.y + S.h, Y.y + Y.h) + Math.max(S.y, Y.y)) / 2 + 5);
+    for (const n of NODOS) n.g.setAttribute('transform', `translate(${n.x} ${n.y})`);
+  }
+
+  // ---- Arrastrar ----
+  const enSvg = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  const encima = (n) => NODOS.some((o) => o !== n && n.x < o.x + o.w + 12 && n.x + n.w + 12 > o.x && n.y < o.y + o.h + 12 && n.y + n.h + 12 > o.y);
+  const btnOrden = document.getElementById('mapOrden');
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(Object.fromEntries(NODOS.map((n) => [n.id, { x: n.x, y: n.y }])))); } catch {} if (btnOrden) btnOrden.hidden = !movido(); };
+  // Ir a otras posiciones con una animación suave (los cables siguen a los cuadros).
+  function animarA(dest, ms = 420) {
+    const ini = Object.fromEntries(NODOS.map((n) => [n.id, { x: n.x, y: n.y }]));
+    const t0 = performance.now();
+    const paso = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      for (const n of NODOS) { const d = dest[n.id] || ini[n.id]; n.x = ini[n.id].x + (d.x - ini[n.id].x) * e; n.y = ini[n.id].y + (d.y - ini[n.id].y) * e; }
+      if (k >= 1) for (const n of NODOS) { const d = dest[n.id] || ini[n.id]; n.x = d.x; n.y = d.y; }
+      trazar();
+      if (k < 1) requestAnimationFrame(paso); else guardar();
+    };
+    requestAnimationFrame(paso);
+  }
+  let arr = null;
+  svg.addEventListener('pointerdown', (e) => {
+    if (document.body.classList.contains('editando') || e.button > 0) return;
+    const g = e.target.closest('.nodo'); if (!g) return;
+    const n = porId[g.dataset.id], p = enSvg(e);
+    arr = { n, dx: p.x - n.x, dy: p.y - n.y, ini: { x: n.x, y: n.y }, id: e.pointerId, movio: false };
+    svg.setPointerCapture(e.pointerId);
+    for (const o of NODOS) o.g.classList.toggle('sel', o === n);
+    g.classList.add('arrastrando');
+    capaNod.appendChild(g); capaNod.appendChild(unidas); // el que se mueve queda encima
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!arr || e.pointerId !== arr.id) return;
+    const p = enSvg(e), n = arr.n;
+    const x = Math.max(4, Math.min(VB.w - n.w - 4, Math.round((p.x - arr.dx) / 10) * 10));
+    const y = Math.max(4, Math.min(VB.h - n.h - 4, Math.round((p.y - arr.dy) / 10) * 10));
+    if (x === n.x && y === n.y) return;
+    n.x = x; n.y = y; arr.movio = true;
+    n.g.classList.toggle('choca', encima(n));
+    trazar();
+    document.querySelector('.map').classList.add('ya-movio');
+  });
+  const soltar = (e) => {
+    if (!arr || e.pointerId !== arr.id) return;
+    const { n, ini } = arr; arr = null;
+    n.g.classList.remove('arrastrando', 'choca');
+    // Si quedó encima de otro cuadro, vuelve a donde estaba.
+    if (encima(n)) animarA({ [n.id]: ini }, 320); else guardar();
+  };
+  svg.addEventListener('pointerup', soltar);
+  svg.addEventListener('pointercancel', soltar);
+  // Tocar fuera de un cuadro quita la selección.
+  svg.addEventListener('click', (e) => { if (!e.target.closest('.nodo')) for (const o of NODOS) o.g.classList.remove('sel'); });
+  if (btnOrden) btnOrden.addEventListener('click', () => { for (const o of NODOS) o.g.classList.remove('sel'); animarA(ORIGINAL); });
+
+  trazar();
+  if (btnOrden) btnOrden.hidden = !movido();
 }
 </script>
 <script>
@@ -380,6 +662,33 @@ html.sin-scroll,html.sin-scroll body{overflow:hidden}
 .cb-cable{grid-area:cable;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
 .cb-pq{grid-area:pq;margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
 @media(max-width:600px){.cb{padding:12px 14px 12px 18px}.cb-ruta{font-size:15px}}
+
+/* Mapa vivo: cuadros que se arrastran */
+.map svg{-webkit-user-select:none;user-select:none}
+.nodo{cursor:grab;touch-action:none}
+.nodo .dev{transition:stroke .2s,filter .2s}
+.nodo:hover .dev{stroke:var(--brand)}
+.nodo.sel .dev{stroke:var(--brand);stroke-width:2.5;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
+.nodo.sel .dev.nuevo{stroke:var(--new)}
+.nodo.arrastrando{cursor:grabbing}
+.nodo.arrastrando .dev{filter:drop-shadow(0 14px 26px rgba(0,0,0,.3))}
+.nodo.choca .dev{stroke:#e5484d;stroke-dasharray:6 5}
+.editando .nodo{cursor:text}
+.nudo{fill:var(--hdmi)}
+.map-tip{width:max-content;margin:0 0 10px;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:99px;background:color-mix(in srgb,var(--brand) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);color:var(--ink);font:700 12.5px Manrope,"Segoe UI",sans-serif;pointer-events:none;transition:opacity .5s,transform .5s}
+.map-tip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.map.ya-movio .map-tip{opacity:.45}
+.map.en-grande .map-tip{display:none}
+.map-orden{position:absolute;right:clamp(14px,2vw,26px);top:clamp(12px,1.8vw,22px);display:inline-flex;align-items:center;gap:7px;padding:7px 13px 7px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 12.5px Manrope,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);animation:mapGrande .35s ease;transition:transform .2s,border-color .2s}
+.map-orden:hover{transform:translateY(-2px);border-color:var(--brand)}
+.map-orden[hidden]{display:none}
+.map-orden svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.map.en-grande .map-orden{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:2}
+@media(max-width:600px){.map-tip{font-size:11.5px;padding:5px 10px 5px 8px}
+  /* En el teléfono el botón toma el lugar del aviso, para no tapar el dibujo. */
+  .map.ya-movio:not(.en-grande) .map-tip{visibility:hidden}
+  .map:not(.en-grande) .map-orden{left:clamp(14px,2vw,26px);right:auto;font-size:11.5px;padding:5px 11px 5px 9px}}
+@media print{.map-tip,.map-orden{display:none}}
 </style>
 </body>
 
@@ -392,7 +701,7 @@ html.sin-scroll,html.sin-scroll body{overflow:hidden}
 // Editar textos: toca «Editar textos» y luego cualquier texto (cuadros del mapa, título, tabla, tarjetas, pasos).
 // Los cambios se guardan en este navegador; «Volver al texto original» los borra.
 {
-  const CLAVE = 'mapa-conexiones-textos-v3';
+  const CLAVE = 'mapa-conexiones-textos-v5';
   const SVG_SEL = '.map svg text';
   const HTML_SEL = 'h1, h2, .lead, figcaption, .legend span, .cb-de, .cb-a, .cb-pq, .card h3, .card .v, .card li, .steps li, .note';
   const svgTx = [...document.querySelectorAll(SVG_SEL)];
