@@ -1,6 +1,6 @@
 {
     "version":  "1.2.29",
-    "n":  4,
+    "n":  5,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
@@ -12,12 +12,16 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "f7d3f86a446e20eabda2d1cc75bff53b0e63e230a51ebdb855186159ec6f2cd6"
+                         "sha256":  "c73fd60567be7fc70be7346f6d37a3be78f75414e7dc583abb1747ad471f41ae"
                      },
                      {
                          "nombre":  "letras.js",
                          "sha256":  "b1a61ebe7eb65c8a0aa1c2ad4fa2054a7140df56172e3c062f6513dde620f819"
+                     },
+                     {
+                         "nombre":  "tour.js",
+                         "sha256":  "6edd65f4b53adb7022f30ee383bc38000b4be6c34516d6c730ac9234e5e13d5e"
                      }
                  ],
-    "fecha":  "2026-12-07T15:42:15"
+    "fecha":  "2026-12-07T17:18:53"
 }
