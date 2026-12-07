@@ -8,6 +8,8 @@ const VAPID_KEY = CONFIG.VAPID_KEY || '';
 const PUSH_URL = CONFIG.PUSH_URL || '';
 
 const $ = (id) => document.getElementById(id);
+// Buscar sin importar tildes ni mayúsculas: «senor» encuentra «Señor», «cancion» encuentra «Canción».
+const sinTildes = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 // Demostración: sin Firebase configurado, o con «?demo» abriendo la app en esta computadora o desde
@@ -1938,7 +1940,7 @@ function viewHome() {
     // Las que ya pasaron se quedan abajo solo una semana.
     const weekAgo = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return keyOf(d); })();
     const past = off ? [] : services.filter((s) => s.date < today() && s.date >= weekAgo).reverse();
-    const filt = (s) => !q || (niceDate(s.date) + ' ' + (s.title || '') + ' ' + (s.leaderName || '')).toLowerCase().includes(q);
+    const filt = (s) => !q || sinTildes(niceDate(s.date) + ' ' + (s.title || '') + ' ' + (s.leaderName || '')).includes(q);
     $('dates').innerHTML = up.filter(filt).map((s, i) => {
       const d = parseKey(s.date);
       const job = offJobs.get(s.date);
@@ -1966,7 +1968,7 @@ function viewHome() {
     <div class="sec"><h3>Anteriores</h3></div>
     <div id="past"></div>
   </div>`;
-  $('hmSearch').oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
+  $('hmSearch').oninput = (e) => { q = sinTildes(e.target.value.trim()); render(); };
   $('view').onclick = (e) => {
     const osw = e.target.closest('[data-offsw]');
     if (osw) { e.stopPropagation(); haptic(6); offToggleDate(osw.dataset.offsw, () => { if ($('dates')) render(); }); return; }
@@ -2156,7 +2158,7 @@ function viewPicker(date) {
           <button class="pm rem" data-rem="${it.id}" aria-label="Quitar">${ic('minus')}</button></div>`;
       }).join('') || '<div class="empty">Aún no elegiste cantos. Búscalos abajo y toca <b>+</b>.</div>';
     }
-    $('pkAll').innerHTML = songs.filter((x) => !q || (x.title + ' ' + (x.author || '')).toLowerCase().includes(q)).map((x) => {
+    $('pkAll').innerHTML = songs.filter((x) => !q || sinTildes(x.title + ' ' + (x.author || '')).includes(q)).map((x) => {
       const it = inList.get(x.id);
       return `<div class="pick${fxOn('in:' + x.id) ? ' vuelve' : ''}"><span class="t"><b>${esc(x.title)}</b><small>${esc(x.key || '—')}${x.author ? ' · ' + esc(x.author) : ''}${x.status === 'sugerido' ? ' · sugerido' : ''}</small></span>
         ${it ? `<button class="pm rem${fxOn(x.id) ? ' morph' : ''}" data-rem="${it.id}" aria-label="Quitar">${ic('minus')}</button>` : `<button class="pm add${fxOn('out:' + x.id) ? ' morph' : ''}" data-add="${x.id}" aria-label="Agregar">${ic('plus')}</button>`}</div>`;
@@ -2222,7 +2224,7 @@ function viewPicker(date) {
     if (t.closest('#pkPaste')) { if (canEditList(s())) pasteList(date, items); return; }
     if (t.closest('#pkNext')) go(`#/s/${date}`);
   };
-  $('pkQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
+  $('pkQ').oninput = (e) => { q = sinTildes(e.target.value.trim()); render(); };
   viewSubs.push(api.watchItems(date, (list) => { items = list; render(); }));
   viewSubs.push(onSongs(render));
   viewSubs.push(onServices(render));
@@ -4186,11 +4188,11 @@ function pickSong(date, items) {
     <button class="btn ghost" id="pkCancel">Cancelar</button>`, () => {
     const render = () => {
       const inList = new Set(items.map((x) => x.songId));
-      $('pkList').innerHTML = songs.filter((s) => !q || (s.title + ' ' + s.author).toLowerCase().includes(q)).map((s) =>
+      $('pkList').innerHTML = songs.filter((s) => !q || sinTildes(s.title + ' ' + (s.author || '')).includes(q)).map((s) =>
         `<button class="date-row" data-pick="${s.id}"><span class="d" style="background:${s.status === 'sugerido' ? 'var(--cyan)' : 'var(--blue)'}">${esc(s.key || '♪')}</span><span class="t"><b>${esc(s.title)}</b><small>${esc(s.author || '')}${s.status === 'sugerido' ? ' · sugerido' : ''}</small></span>${inList.has(s.id) ? '<span class="status listo">En la lista</span>' : ''}</button>`).join('') || '<div class="empty">Sin resultados: créalo con «Canto nuevo».</div>';
     };
     render();
-    $('pkQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
+    $('pkQ').oninput = (e) => { q = sinTildes(e.target.value.trim()); render(); };
     $('pkCancel').onclick = closeSheet;
     $('pkNew').onclick = () => editSong(null, { title: $('pkQ').value.trim(), addTo: { date, items } });
     $('pkList').onclick = async (e) => {
@@ -4715,7 +4717,7 @@ function viewSongs() {
     // Las sugerencias primero (para que los moderadores las vean), después por título.
     // Con una carpeta elegida: solo sus cantos (de los dos grupos); si no, el grupo de la pestaña.
     const list = songs.filter((s) => (carp ? (s.carpeta || '') === carp : catOf(s) === tab))
-      .filter((s) => !q || (s.title + ' ' + (s.author || '')).toLowerCase().includes(q))
+      .filter((s) => !q || sinTildes(s.title + ' ' + (s.author || '')).includes(q))
       .sort((a, b) => (b.status === 'sugerido') - (a.status === 'sugerido') || (a.title || '').localeCompare(b.title || ''));
     const enter = animTab !== tab + carp;
     animTab = tab + carp;
@@ -4738,7 +4740,7 @@ function viewSongs() {
     $('sgTabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     render();
   };
-  $('sgQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); render(); };
+  $('sgQ').oninput = (e) => { q = sinTildes(e.target.value.trim()); render(); };
   if ($('sgNew')) $('sgNew').onclick = () => editSong(null, { category: tab });
   $('sgList').onclick = async (e) => {
     const a = e.target.closest('[data-approve]');
