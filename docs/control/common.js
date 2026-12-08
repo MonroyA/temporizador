@@ -2282,7 +2282,11 @@ function ecualizador(origen) {
   const md = ctx.createBiquadFilter(); md.type = 'peaking'; md.frequency.value = 1000; md.Q.value = 0.9;
   const ag = ctx.createBiquadFilter(); ag.type = 'highshelf'; ag.frequency.value = 6000;
   const vol = ctx.createGain();
-  src.connect(g); g.connect(md); md.connect(ag); ag.connect(vol); vol.connect(ctx.destination);
+  // Limitador al final: si el ecualizador sube graves, medios o agudos, los picos no pasan de -1 dB
+  // y el sonido no satura (lo que va por debajo no se toca).
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.15;
+  src.connect(g); g.connect(md); md.connect(ag); ag.connect(vol); vol.connect(lim); lim.connect(ctx.destination);
   return {
     ctx, vol,
     poner(eq) { g.gain.value = eq.g || 0; md.gain.value = eq.m || 0; ag.gain.value = eq.a || 0; },
