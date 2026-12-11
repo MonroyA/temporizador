@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  7,
+    "n":  8,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "e141b4cbee241141aae94ed69f407f9b69826a259e5572f35860157804caf81d"
+                         "sha256":  "1caf6cec91b6d9941e6bc9961e3ffe3a7cc8395351ab8129c55d501c1bf12e5a"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,11 +12,11 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "7d4c946702e67e86c9064e50c5bc88ace8e51d2ee50216c551875ebbf473c587"
+                         "sha256":  "abc4928e8f16adb93b3e2129a979c0d6681e50d541cff0a07869e19d5922af07"
                      },
                      {
                          "nombre":  "letras.js",
-                         "sha256":  "9ff52a2296e3d70762af570ba88886860cc34ac517ee565aae670d1ef2f082a0"
+                         "sha256":  "989cdbe7d27355790c734d879b4d86bcea13c49ce22c44cb1393b94cf74226b3"
                      },
                      {
                          "nombre":  "tour.js",
@@ -28,8 +28,16 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "507d23c0f11bbe94ede87cfdcb49de2fd97145b4c83e0f82dc47d98dfe750372"
+                         "sha256":  "36d5519342c1001949376d73da5a89de023634b1889f2e27036aaf913fc8c4ee"
+                     },
+                     {
+                         "nombre":  "pantalla.html",
+                         "sha256":  "f9b137b1ee41fd79410e728a9e08da5e8d012128cf3e1fd670fa94d0e3b78226"
+                     },
+                     {
+                         "nombre":  "control.html",
+                         "sha256":  "b67a05280228195e1a177e68f9250685e171f1c7afd3ea9f656e0585e93a8df1"
                      }
                  ],
-    "fecha":  "2026-12-09T17:18:26"
+    "fecha":  "2026-12-11T03:16:07"
 }
