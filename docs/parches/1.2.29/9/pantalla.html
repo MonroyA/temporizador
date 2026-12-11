@@ -1,0 +1,1991 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pantalla">
+<link rel="manifest" href="/pantalla.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<title>Temporizador · Pantalla</title>
+<style>
+  /* En las vistas previas de la app, el mismo esquema oscuro que la app (si no, Chromium pinta
+     de blanco la página incrustada sin fondo) */
+  html.preview-cs { color-scheme: dark; }
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Segoe UI Symbol", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #0b0b0d; color: #fff;
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Fondo: color pastel de la fase + dos manchas difuminadas que se mueven lentamente.
+     Las variables se registran para que el cambio de color entre fases sea gradual. */
+  @property --c0 { syntax: "<color>"; inherits: true; initial-value: #0b0b0d; }
+  @property --c1 { syntax: "<color>"; inherits: true; initial-value: #1a1a22; }
+  @property --c2 { syntax: "<color>"; inherits: true; initial-value: #101015; }
+  #stage {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--c0);
+    /* Al cambiar de fondo de color, los colores se mezclan despacio (sin corte). */
+    transition: --c0 1.4s var(--ease), --c1 1.6s var(--ease), --c2 1.8s var(--ease);
+  }
+  .blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(min(6vmax, 70px)); opacity: .8; pointer-events: none; }
+  .blob.b1 { background: var(--c1); top: -32vmax; left: -22vmax; animation: drift1 19s ease-in-out infinite alternate; }
+  .blob.b2 { background: var(--c2); bottom: -36vmax; right: -24vmax; animation: drift2 23s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-16vmax, -10vmax) scale(1.1); } }
+  /* Con un video encima (Video Web o archivo) estas manchas difuminadas no se ven, pero moverlas
+     ocupa la tarjeta de video y el reproductor de YouTube se frenaba a los pocos segundos. Se
+     detienen y, terminado el fundido del video, se apagan. Al volver, siguen donde estaban. */
+  body.mode-media .blob { animation-play-state: paused; visibility: hidden; transition: visibility 0s .6s; }
+  body.motion-on .blob, body.userbg-on .blob { animation-play-state: paused; }
+  /* Tampoco se mueven cuando no se ven (negro, vacío, composición) ni en las vistas previas de la
+     ventana principal: ahí son pequeñas y moverlas solo gasta la tarjeta de video. */
+  body.mode-black .blob, body.mode-empty .blob, body.mode-comp .blob, body.preview .blob { animation-play-state: paused; }
+
+  /* Destello al cambiar de fase */
+  #glow {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(75% 75% at 50% 50%, rgba(255,255,255,.7), rgba(255,255,255,.15) 80%);
+  }
+  #glow.on { animation: glow 1.2s var(--ease); }
+  @keyframes glow { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+  .content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+
+  #time {
+    display: flex; align-items: center;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    font-size: min(19vw, 44vh);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    transition: font-size .8s var(--ease), opacity .6s var(--ease);
+    text-shadow: 0 4px 40px rgba(0,0,0,.16);
+  }
+  body.has-msg #time { font-size: min(17vw, 34vh); }
+
+  /* Cada dígito rueda al cambiar */
+  .d { position: relative; display: inline-block; overflow: hidden; height: 1.08em; line-height: 1.08em; }
+  .d > span { display: block; }
+  .d > .in  { animation: digitIn .55s var(--ease) both; }
+  .d > .out { position: absolute; left: 0; top: 0; animation: digitOut .55s var(--ease) both; }
+  @keyframes digitIn  { from { transform: translateY(-55%); opacity: 0; filter: blur(6px); } to { transform: none; opacity: 1; filter: none; } }
+  @keyframes digitOut { from { transform: none; opacity: 1; filter: none; } to { transform: translateY(55%); opacity: 0; filter: blur(6px); } }
+  .sep { display: inline-block; padding: 0 .02em; transform: translateY(-.06em); opacity: .9; }
+  body.running .sep { animation: tick 1s steps(1) infinite; }
+  @keyframes tick { 50% { opacity: .55; } }
+
+  /* Estados */
+  body.start #time { animation: rise 1s var(--ease); }
+  @keyframes rise { from { transform: scale(.88); opacity: 0; filter: blur(10px); } to { transform: none; opacity: 1; filter: none; } }
+  body.phase-bump #time { animation: bump .9s var(--ease); }
+  @keyframes bump { 40% { transform: scale(1.035); } }
+  body.paused #time { animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .45; } }
+  body.finished #time { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.97); opacity: .35; } }
+
+  #msg {
+    max-width: 88vw; margin-top: 3vh;
+    font-size: min(6.5vw, 11vh); font-weight: 600; letter-spacing: -0.01em; line-height: 1.3;
+    padding: .05em .1em .15em;
+    text-align: center; overflow-wrap: break-word; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    text-shadow: 0 2px 20px rgba(0,0,0,.15);
+  }
+  #msg:empty { display: none; }
+  #msg.in { animation: msgIn .8s var(--ease) both; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+
+  /* Etiqueta de pausa */
+  #badge {
+    position: absolute; top: 5vh; left: 50%; z-index: 1;
+    font-size: min(2.2vw, 3.6vh); font-weight: 600; letter-spacing: .02em;
+    padding: .45em 1.1em; border-radius: 999px;
+    background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    opacity: 0; transform: translate(-50%, -12px); transition: opacity .5s var(--ease), transform .5s var(--ease);
+  }
+  body.paused #badge { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Barra de progreso */
+  #progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.12); z-index: 1; transition: opacity .6s; }
+  #progress i { display: block; height: 100%; width: 0; background: rgba(255,255,255,.75); border-radius: 0 3px 3px 0; }
+  body.idle #progress { opacity: 0; }
+
+  /* Pantalla de espera */
+  body.idle #time { font-size: min(12vw, 26vh); opacity: .35; }
+  #waiting {
+    position: absolute; bottom: 6vh; left: 0; right: 0; z-index: 1;
+    text-align: center; color: rgba(255,255,255,.5); font-size: min(1.7vw, 2.6vh); line-height: 1.7;
+    opacity: 0; transition: opacity .6s;
+  }
+  #waiting b { color: rgba(255,255,255,.85); font-weight: 500; }
+  body.idle #waiting { opacity: 1; }
+  #idleTitle { font-size: min(2.4vw, 3.8vh); font-weight: 600; color: rgba(255,255,255,.55); margin-bottom: 2vh; letter-spacing: .01em; display: none; }
+  body.idle #idleTitle { display: block; }
+  /* Logo de la iglesia arriba del título mientras el temporizador espera */
+  #idleLogo { display: none; max-width: 40vw; max-height: 18vh; object-fit: contain; margin: 0 auto 2.5vh; filter: drop-shadow(0 6px 24px rgba(0,0,0,.35)); }
+  body.idle #idleLogo:not([hidden]) { display: block; }
+
+  #fs {
+    position: fixed; right: 20px; bottom: 22px; z-index: 2;
+    font: 500 14px var(--font); color: #fff;
+    background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border: 0; padding: 10px 16px; border-radius: 999px; cursor: pointer;
+    transition: opacity .4s, background .2s;
+  }
+  #fs:hover { background: rgba(255,255,255,.26); }
+  #offline {
+    position: fixed; left: 20px; bottom: 22px; z-index: 2; font-size: 13px;
+    background: rgba(0,0,0,.45); padding: 9px 14px; border-radius: 999px; display: none;
+  }
+  body.offline #offline { display: block; }
+  body.hide-ui #fs { opacity: 0; pointer-events: none; }
+  body.preview #fs, body.preview #offline { display: none; }
+  body.obs #fs, body.obs #offline, body.obs #waiting { display: none; }
+  body.hide-ui { cursor: none; }
+  /* En pantalla completa solo se ve el contenido: nada de textos de ayuda */
+  body.is-fs #controlUrl, body.is-fs #controlUrl + div { display: none; }
+
+  /* Fondo animado de las letras (debajo de la letra) */
+  #motion { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s var(--ease); pointer-events: none; }
+  body.motion-on #motion { opacity: 1; }
+  body.motion-on .blob { opacity: 0; }
+  /* Fondo propio (imagen o video): entra y sale con un fundido lento, como los animados. */
+  #userBg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+  #userBg > * { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--bg-dur, 1.6s) var(--ease); }
+  #userBg > .on { opacity: 1; }
+  body.userbg-on .blob { opacity: 0; }
+
+  /* Letras de cantos: dos capas que se funden entre diapositivas */
+  /* La posición (arriba / centro / abajo) la elige cada «pantalla de letra» */
+  #lyrics { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; display: grid; place-items: var(--lyr-align, center) center; padding: 6vh 0; pointer-events: none; transition: color .45s ease; }
+  /* Compatible con navegadores de TV antiguos (Chrome 79 en LG webOS): sin «inset», «gap» en
+     flex ni «:is()»; la separación con la siguiente letra va con margin-top. */
+  #lyrStack { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; box-sizing: content-box; transition: padding-top .6s var(--ease); }
+  #lyrStack > .lyr.next { margin-top: 3.5vh; }
+  .lyr {
+    width: 88vw; text-align: center; box-sizing: border-box;
+    font-weight: 700; line-height: 1.22; letter-spacing: -0.01em;
+    white-space: pre-line; overflow-wrap: break-word; overflow-wrap: anywhere;
+    text-shadow: 0 3px 30px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2);
+    transform-origin: 50% 0;
+    transition: opacity calc(.55s * var(--lk, 1)) var(--ease), transform calc(.6s * var(--lk, 1)) var(--ease), filter calc(.5s * var(--lk, 1)) var(--ease);
+  }
+  /* La siguiente: más pequeña y tenue, debajo de la actual */
+  .lyr.next { opacity: .45; font-weight: 600; }
+  .lyr.next.crowded { position: absolute; top: 100%; visibility: hidden; }
+  /* Aviso «Sigue» (retorno): debajo de la letra, «SIGUE CORO» y al lado la letra de esa parte */
+  .lyr-sigue { display: flex; align-items: baseline; justify-content: center; gap: .6em; margin-top: .6em; font-size: .4em; line-height: 1.2; white-space: nowrap; max-width: 100%; animation: sigueIn .45s cubic-bezier(.22,.61,.36,1) both; will-change: opacity, transform; }
+  .lyr-sigue.out { animation: sigueOut .26s ease-in both; }
+  @keyframes sigueOut { to { opacity: 0; transform: translateY(.3em); } }
+  .lyr-sigue b { flex: none; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .lyr-sigue span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; opacity: .8; }
+  @keyframes sigueIn { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
+  .lyr-ref { display: block; margin-top: .55em; font-size: .42em; font-weight: 600; letter-spacing: .02em; opacity: .75; }
+  /* Transición entre diapositivas (Letras › ⚙ Ajustes › Apariencia). Cada una mueve igual a la
+     que entra y a la que sale, sea al avanzar (.up) o al saltar a otra (.fade). */
+  /* Subir (la de siempre): entra desde abajo y la anterior se va hacia arriba */
+  .lyr.enter { opacity: 0; transform: translateY(6vh); filter: blur(4px); transition: none; }
+  .lyr.next.enter { transform: translateY(6vh) scale(.5) !important; }
+  .lyr.up { opacity: 0; transform: translateY(-8vh) scale(.94); filter: blur(4px); }
+  .lyr.fade { opacity: 0; transform: translateY(-6vh); filter: blur(4px); }
+  /* Fundido: solo aparece y desaparece, sin moverse */
+  body.la-fundido .lyr.enter, body.la-fundido .lyr.up, body.la-fundido .lyr.fade { transform: none; filter: none; }
+  /* Deslizar: entra desde la derecha y la anterior sale por la izquierda */
+  body.la-deslizar .lyr.enter { transform: translateX(14vw); filter: none; }
+  body.la-deslizar .lyr.up, body.la-deslizar .lyr.fade { transform: translateX(-14vw); filter: none; }
+  /* Zoom: la nueva crece desde pequeña y la anterior se agranda al irse */
+  body.la-zoom .lyr.enter { transform: scale(.75); filter: none; }
+  body.la-zoom .lyr.up, body.la-zoom .lyr.fade { transform: scale(1.2); filter: none; }
+  /* Desenfoque: se enfoca la nueva y se desenfoca la anterior, sin moverse */
+  body.la-desenfoque .lyr.enter, body.la-desenfoque .lyr.up, body.la-desenfoque .lyr.fade { transform: none; filter: blur(24px); }
+  body.la-fundido .lyr.next.enter, body.la-deslizar .lyr.next.enter, body.la-zoom .lyr.next.enter, body.la-desenfoque .lyr.next.enter { transform: scale(.5) !important; }
+  #lyrics.boxed .lyr.next { background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* Anuncios: imagen o video a pantalla completa */
+  #media { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
+  body.mode-media #media { opacity: 1; }
+  #media .m { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .5s var(--ease); }
+  #media.cover .m { object-fit: cover; }
+  #media .m.on { opacity: 1; }
+  #media .m.ppt { transition: none; will-change: transform, opacity; backface-visibility: hidden; }
+  /* Video Web (YouTube) */
+  #media .m.yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #media .m.yt .yt-mini { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .5s; }
+  #media .m.yt iframe { opacity: 0; transition: opacity .5s; }
+  #media .m.yt.listo iframe { opacity: 1; }
+  #media .m.yt.listo .yt-mini { opacity: 0; }
+  /* Fuente «Navegador»: la página web a pantalla completa (sin tocarla). */
+  #media .m.web { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  #media .m.web.on { opacity: 1; }
+  /* Fuente de audio: barras que siguen el sonido, sobre negro. */
+  #media .m.aud { position: absolute; inset: 0; display: grid; place-items: center; background: #000; opacity: 0; transition: opacity .5s; }
+  #media .m.aud.on { opacity: 1; }
+  #media .m.aud canvas { width: 46%; height: 34%; }
+  /* Quitar con salida suave: se desvanece mientras baja el volumen. */
+  #media .saliendo { opacity: 0 !important; transform: scale(.985); transition: opacity 2.4s cubic-bezier(.4,0,.2,1), transform 2.4s cubic-bezier(.4,0,.2,1) !important; }
+  #media .m.yt .yt-prog { position: absolute; left: 6%; right: 6%; bottom: 7%; height: 3.5%; min-height: 3px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
+  #media .m.yt .yt-prog i { display: block; height: 100%; width: 0; background: #ff3b30; border-radius: inherit; transition: width .3s linear; }
+  /* Mientras se precarga, se ve la portada (el video corre en silencio detrás). */
+  #media .m.yt.listo.prep .yt-mini { opacity: 1; }
+  #media .m.yt.listo.prep iframe { opacity: 0; }
+  /* Marcas sobre la imagen: se amplían y mueven con ella, con un movimiento suave */
+  #media img.m { transform-origin: 50% 50%; transition: opacity .5s var(--ease), transform .6s cubic-bezier(.22,1,.36,1); will-change: transform; }
+  #media .anot { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transform-origin: 50% 50%; transition: transform .6s cubic-bezier(.22,1,.36,1); }
+  #media .anot .am.nueva { animation: amIn .35s cubic-bezier(.22,1,.36,1) both; transform-box: fill-box; transform-origin: center; }
+  @keyframes amIn { from { opacity: 0; transform: scale(.92); } }
+  #media .anot .aptr { filter: drop-shadow(0 0 6px rgba(255,59,48,.9)); }
+  #unmute {
+    position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%); z-index: 3;
+    font: 600 18px var(--font); color: #fff; border: 0; border-radius: 999px; padding: 14px 24px; cursor: pointer;
+    background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+
+  /* Qué capa se ve según el modo de la pantalla */
+  .content, #waiting, #badge, #progress, .blob { transition: opacity .5s var(--ease); }
+  body.mode-lyrics .content, body.mode-lyrics #waiting, body.mode-lyrics #badge, body.mode-lyrics #progress,
+  body.mode-black .content, body.mode-black #waiting, body.mode-black #badge, body.mode-black #progress,
+  body.mode-media .content, body.mode-media #waiting, body.mode-media #badge, body.mode-media #progress,
+  body.mode-empty .content, body.mode-empty #waiting, body.mode-empty #badge, body.mode-empty #progress,
+  body.mode-nombres .content, body.mode-nombres #waiting, body.mode-nombres #badge, body.mode-nombres #progress { opacity: 0 !important; }
+  /* Escena «Nombres»: quienes nos acompañan en la transmisión de Facebook */
+  #names { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6vh 6vw; opacity: 0; pointer-events: none; transition: opacity .6s var(--ease); overflow: hidden; }
+  body.mode-nombres #names { opacity: 1; }
+  #names .nm-title { flex: none; margin-bottom: 4vh; color: #9fe1cb; font: 700 3.4vh var(--font); letter-spacing: .14em; text-transform: uppercase; text-align: center; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
+  #names .nm-view { position: relative; width: 100%; flex: 0 1 auto; max-height: 76vh; overflow: hidden; }
+  #names .nm-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6vh 3.2vw; color: #fff; font: 600 var(--nmfs, 4.4vh)/1.25 var(--font); text-align: center; text-shadow: 0 2px 16px rgba(0,0,0,.5); }
+  #names .nm-list span { display: inline-block; white-space: nowrap; }
+  #names .nm-list span.in { animation: nmIn .7s cubic-bezier(.2,.8,.2,1) calc(var(--d, 0) * 90ms) both; }
+  @keyframes nmIn { from { opacity: 0; transform: translateY(2.5vh) scale(.92); filter: blur(4px); } }
+  /* Muchos nombres: suben como créditos, en un ciclo sin cortes */
+  #names .nm-view.scroll { height: 76vh; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+  #names .nm-view.scroll .nm-list { animation: nmScroll var(--nmdur, 30s) linear infinite; }
+  #names .nm-view.scroll .nm-list span.in { animation: none; }
+  @keyframes nmScroll { from { transform: translateY(0); } to { transform: translateY(var(--nmh, -50%)); } }
+  html.lite #names .nm-list span.in { animation: none; }
+  #lyrStack { transition: opacity .5s var(--ease); }
+  body:not(.mode-lyrics) #lyrStack { opacity: 0; }
+  body.mode-black .blob, body.mode-media .blob, body.mode-empty .blob { opacity: 0; }
+
+  /* 2ª fuente: el contenido de la salida «Fondo», detrás de todo lo demás */
+  #bgLayer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+  #bgLayer > * { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s var(--ease); }
+  #bgLayer > .on { opacity: 1; }
+
+  /* Letra sin fondo: página transparente (en OBS/vMix se ve solo la letra, como un PNG) */
+  html.transparent-bg body, body.transparent-bg #stage { background: transparent !important; }
+  /* En una tablet o monitor real, «sin fondo» se ve negro; la transparencia de verdad es solo
+     para OBS/vMix (enlace con ?alfa) y para las vistas previas de la app (cuadritos). */
+  html.transparent-bg { background: #000 !important; }
+  html.transparent-bg.alpha { background: transparent !important; }
+
+  /* Tablet: botón para pantalla completa y mantener la pantalla encendida */
+  #wakeBtn {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: auto; z-index: 5; width: min(520px, 86vw); height: fit-content;
+    padding: 28px 24px; border: 0; border-radius: 22px; cursor: pointer; color: #fff; text-align: center;
+    font: 700 min(5vw, 30px) var(--font); background: rgba(255,255,255,.16);
+    -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 20px 60px rgba(0,0,0,.4);
+  }
+  #wakeBtn small { display: block; margin-top: 8px; font-size: .55em; font-weight: 500; opacity: .8; }
+  body.transparent-bg .blob, body.transparent-bg #glow { display: none; }
+
+  body.transparent-bg #media { background: transparent; }
+
+  /* Letras de cantos › ⚙ Ajustes › Apariencia (solo con cantos; los versículos siguen igual).
+     Sin «inset» ni :is() (TV antiguas). */
+  #lyrics.aj-on .lyr { color: var(--aj-color, #fff); font-weight: var(--aj-peso, 700); line-height: var(--aj-lh, 1.22); }
+  #lyrics.aj-on .lyr.next { font-weight: calc(var(--aj-peso, 700) - 100); }
+  #lyrics.aj-c-ninguno .lyr { text-shadow: none; }
+  #lyrics.aj-c-fuerte .lyr { text-shadow: 0 .04em .08em rgba(0,0,0,.9), 0 0 .5em rgba(0,0,0,.75); }
+  #lyrics.aj-c-contorno .lyr { -webkit-text-stroke: .035em rgba(0,0,0,.9); paint-order: stroke fill; text-shadow: 0 .03em .12em rgba(0,0,0,.5); }
+  #lyrics.aj-franja .lyr.main { background: rgba(0,0,0,.55); box-shadow: 0 0 0 100vw rgba(0,0,0,.55); -webkit-clip-path: inset(-.35em -100vw); clip-path: inset(-.35em -100vw); }
+  /* Velo sobre el fondo mientras hay letra (oscurecer / desenfocar) y pantalla negra sin letra */
+  #lyrics::before, #lyrics::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+  #lyrics::before { background: rgba(0,0,0,var(--aj-osc, 0)); }
+  #lyrics.aj-desenfoque::before { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  #lyrics.aj-velo::before { opacity: 1; }
+  #lyrics::after { background: #000; }
+  #lyrics.aj-negro::after { opacity: 1; }
+  body.transparent-bg #lyrics::before, body.transparent-bg #lyrics::after { display: none; }
+  /* Título y autor del canto */
+  #lyrTitulo { position: absolute; z-index: 2; opacity: 0; transform: translateY(1vh); transition: opacity .5s ease, transform .5s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80vw; font-weight: 600; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #lyrTitulo.inicio { top: 7vh; left: 10vw; right: 10vw; max-width: none; text-align: center; font-size: 3.2vh; letter-spacing: .02em; }
+  #lyrTitulo.esquina { left: 3.5vw; bottom: 4vh; font-size: 2.3vh; opacity: 0; }
+  #lyrTitulo.ver { opacity: .85; transform: none; }
+  #lyrTitulo small { font-weight: 500; opacity: .75; }
+
+  /* Recuadro detrás de la letra: se ajusta al tamaño del texto; solo borde blanco y el
+     interior difumina lo que hay detrás (efecto cristal) */
+  #lyrics.boxed .lyr {
+    background: rgba(255,255,255,.06); border: .06em solid rgba(255,255,255,.95); border-radius: .3em; padding: .3em .75em .4em;
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  /* Vista metida dentro de una capa del estudio (?incrustado): sin textos de ayuda */
+  body.incrustado #waiting, body.incrustado #fs, body.incrustado #offline, body.incrustado #wakeBtn, body.incrustado #unmute { display: none !important; }
+  .cl > iframe.full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+  /* Ventana de salida a pantalla completa (HDMI): sin botones ni cursor */
+  body.salida #fs { display: none; }
+  body.salida { cursor: none; }
+  /* Señal de «Letras remoto» (?senal): otra PC manda esta salida por su HDMI (p. ej. al ATEM).
+     Solo el contenido: sin botones, ayudas ni el aviso de conexión (al ATEM le llega negro o lo último). */
+  body.senal #wakeBtn, body.senal #unmute, body.senal #waiting, body.senal #fs, body.senal #offline { display: none !important; }
+
+  /* Composición por capas (Temporizador › Preview / En vivo): cada capa en su posición y tamaño */
+  #comp { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
+  body.mode-comp #comp { opacity: 1; }
+  body.mode-comp .content, body.mode-comp #waiting, body.mode-comp #badge, body.mode-comp #progress { opacity: 0 !important; }
+  body.mode-comp .blob { opacity: 0; }
+  /* Lienzo 16:9 centrado (como OBS): en una pantalla de otra forma quedan barras negras y las
+     capas se ven igual que en el Preview. */
+  .cset { position: absolute; left: 50%; top: 50%; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; transform: translate(-50%, -50%); transition: opacity .5s var(--ease); overflow: hidden; }
+  .cl { position: absolute; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .cl > canvas, .cl > img, .cl > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cl.contain > img, .cl.contain > video { object-fit: contain; }
+  .cl .ct { color: #fff; text-align: center; white-space: nowrap; line-height: 1; }
+  .cl.t-timer .ct { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-shadow: 0 3px 24px rgba(0,0,0,.35); transition: color .8s ease; }
+  /* Capa «Letra» del Estudio: la letra al centro de la caja; debajo, en el espacio libre, el
+     aviso «Sigue» y la letra que sigue (a la mitad y tenue, como en «Letra con fondo»). */
+  .cl.t-lyrics .ct { position: absolute; left: 2%; top: 0; width: 96%; height: 100%; white-space: pre-line; overflow-wrap: normal; font-weight: 700; line-height: 1.2; text-shadow: 0 3px 20px rgba(0,0,0,.35); will-change: transform, opacity; }
+  .cl.t-lyrics .ct .ct-main { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: block; }
+  .cl.t-lyrics .ct small { display: block; margin-top: .5em; font-size: .42em; font-weight: 600; opacity: .75; }
+  .cl.t-lyrics .ct .ct-below { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+  .cl.t-lyrics .ct .lyr-sigue { margin-top: .45em; }
+  .cl.t-lyrics .ct .c-next { width: 100%; margin-top: .45em; white-space: pre-line; font-weight: 600; line-height: 1.22; opacity: .45; transform-origin: 50% 0; animation: cnextIn .55s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes cnextIn { from { opacity: 0; translate: 0 2em; } to { opacity: .45; translate: 0 0; } }
+  .cl.t-lyrics .ct.ct-out { pointer-events: none; }
+  .cl.t-msg { background: rgba(0,0,0,.55); border-radius: 1.2vh; }
+  .cl.t-msg .ct { white-space: pre-line; font-weight: 600; line-height: 1.25; width: 94%; }
+  html.lite .cl .ct { text-shadow: none; }
+  /* Para que el texto no se pierda: contorno oscuro y/o recuadro detrás (se eligen en cada capa) */
+  .cl.outline .ct, html.lite .cl.outline .ct { text-shadow: 0 0 .06em #000, 0 0 .06em #000, 0 0 .12em #000, 0 .03em .1em #000; }
+  .cl.boxed { background: rgba(0,0,0,.55); border-radius: 1.4vh; }
+
+  /* Modo ligero (TV y equipos lentos): sin desenfoques animados ni sombras difusas, que en el
+     procesador de una TV tardaban ~2 s en dibujar cada diapositiva. Mismo diseño, transiciones
+     solo de movimiento y opacidad. */
+  html.lite *, html.lite *::before, html.lite *::after { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.lite .blob, html.lite #glow { display: none; }
+  html.lite .lyr, html.lite #time, html.lite #msg { text-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  html.lite .lyr { transition: opacity .35s ease-out, transform .4s ease-out; text-shadow: none; will-change: transform, opacity; }
+  html.lite #lyrics.boxed .lyr { background: rgba(0,0,0,.35); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body class="idle">
+  <div id="bgLayer"></div>
+  <div id="stage">
+    <canvas id="motion"></canvas>
+    <div id="userBg"></div>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div id="glow"></div>
+    <div id="badge">En pausa</div>
+    <div class="content">
+      <img id="idleLogo" alt="" hidden>
+      <div id="idleTitle">Temporizador</div>
+      <div id="time"></div>
+      <div id="msg"></div>
+    </div>
+    <div id="waiting">
+      <div id="controlUrl"></div>
+      <div><b>F</b> pantalla completa · <b>Espacio</b> pausar o reanudar</div>
+    </div>
+    <div id="progress"><i></i></div>
+    <div id="lyrics"><div id="lyrStack"></div><div id="lyrTitulo"></div></div>
+    <div id="names"><div class="nm-title"></div><div class="nm-view"><div class="nm-list"></div></div></div>
+    <div id="media"></div>
+    <div id="comp"></div>
+  </div>
+  <button id="unmute" type="button" hidden>🔊 Toca para activar el sonido</button>
+  <button id="wakeBtn" type="button" hidden>⛶ Toca para pantalla completa<small>y mantener la pantalla siempre encendida</small></button>
+  <button id="fs" type="button">Pantalla completa</button>
+  <div id="offline">Sin conexión con el servidor…</div>
+
+<script src="common.js"></script>
+<script src="nosleep.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const body = document.body;
+  // ?preview: vista previa incrustada en la app de escritorio (sin botones, teclas ni pantalla completa).
+  const PREVIEW = new URLSearchParams(location.search).has('preview');
+  // ?ventana: duplicado en una ventana del PC; no se pone a pantalla completa sola (sí con F o doble clic).
+  const WINDOWED = new URLSearchParams(location.search).has('ventana');
+  // ?salida: ventana a pantalla completa en un monitor/HDMI abierta por la app de escritorio.
+  const SALIDA = new URLSearchParams(location.search).has('salida');
+  // Puente con Electron: existe en las ventanas de salida del PC (no en la tablet ni en las vistas previas).
+  const BRIDGE = PREVIEW ? null : window.desktop;
+  // Qué salida soy: id del HDMI (?salida=ID), una salida concreta en vista previa (?out=slot:N),
+  // 'red' para la tablet y otros navegadores, o '' para el programa principal (duplicado / vistas previas).
+  const OUT = new URLSearchParams(location.search).get('salida') || new URLSearchParams(location.search).get('out')
+    || (PREVIEW || BRIDGE ? '' : 'red');
+  // ?compprev: el Preview de Temporizador. Muestra la composición que se está armando en la app
+  // (window.compPreview, la pone la página que contiene esta vista), no la que está en vivo.
+  const COMP_PREVIEW = new URLSearchParams(location.search).has('compprev');
+  // ?muestra: la salida de ejemplo de Letras › ⚙ Ajustes › Apariencia. Siempre muestra un canto de
+  // ejemplo con el fondo de «Letra con fondo»; al cambiar la transición pasa a la otra diapositiva
+  // para que se vea cómo queda.
+  const MUESTRA = new URLSearchParams(location.search).has('muestra');
+  const MUESTRA_TEXTOS = ['Grande es el Señor\ny digno de alabar', 'En la ciudad de nuestro Dios\nen su monte santo'];
+  let muestraN = 0, muestraAnim = null;
+  // ?muestra&lay=1: la misma muestra en la salida «Solo letra» (sin fondo).
+  const MUESTRA_LAY = new URLSearchParams(location.search).get('lay') === '1' ? 1 : 0;
+  function vistaMuestra(s) {
+    const sig = JSON.stringify((s && s.animacion && s.animacion.letra) || {});
+    if (muestraAnim !== null && sig !== muestraAnim) muestraN = 1 - muestraN;
+    muestraAnim = sig;
+    const base = effectiveScreen(s, 'lyrics:' + MUESTRA_LAY);
+    return { ...base, mode: 'lyrics', layout: MUESTRA_LAY, transparent: MUESTRA_LAY ? !!base.transparent : false, text: MUESTRA_TEXTOS[muestraN], next: '', ref: '', nextPart: null,
+      songId: 'muestra', index: 0, title: 'Grande es el Señor', author: 'Marcos Barrientos', font: letraAjustes(s).fuente, nextLyric: false };
+  }
+  const view = (s) => (MUESTRA ? vistaMuestra(s) : COMP_PREVIEW
+    ? { ...((s && s.screen) || {}), mode: 'comp', comp: window.compPreview || { layers: [] }, transparent: false, layout: 0, media: null }
+    : effectiveScreen(s, OUT));
+  // Modo ligero: navegadores de TV (o ?ligero), o cualquier equipo que tarde en dibujar los
+  // cambios (se activa solo y se recuerda en ese equipo). ?ligero=0 lo desactiva.
+  const LITE_PARAM = new URLSearchParams(location.search).get('ligero');
+  const TV_UA = /SmartTV|Web0S|webOS|NetCast|Tizen|SMART-TV|HbbTV|BRAVIA|AFT[A-Z]|CrKey|Android TV|GoogleTV|AppleTV|Roku|VIDAA|Colt\//i.test(navigator.userAgent);
+  let liteSaved = false;
+  try { liteSaved = localStorage.getItem('pantalla-ligera') === '1'; } catch { /* sin almacenamiento */ }
+  let LITE = LITE_PARAM === '0' ? false : LITE_PARAM != null || TV_UA || liteSaved;
+  document.documentElement.classList.toggle('lite', LITE);
+  // Si un cambio de pantalla tarda en dibujarse más de 0.4 s dos veces, pasa a modo ligero.
+  let slowPaints = 0;
+  function checkPaint(started) {
+    // Las ventanas del propio PC (HDMI, duplicado) nunca: solo equipos de la red.
+    if (LITE || PREVIEW || BRIDGE || LITE_PARAM === '0') return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (performance.now() - started < 400 || ++slowPaints < 2) return;
+      LITE = true;
+      document.documentElement.classList.add('lite');
+      try { localStorage.setItem('pantalla-ligera', '1'); } catch { /* sin almacenamiento */ }
+    }));
+  }
+  // ?depurar=URL: cada 5 s informa a esa dirección los cuadros por segundo y el peor salto (diagnóstico).
+  const DEPURAR = new URLSearchParams(location.search).get('depurar');
+  if (DEPURAR) {
+    let frames = 0, worst = 0, last = performance.now();
+    const loop = (t) => { frames++; worst = Math.max(worst, t - last); last = t; requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    const post = (o) => { const x = new XMLHttpRequest(); x.open('POST', DEPURAR); x.send(JSON.stringify(o)); };
+    setInterval(() => {
+      post({ fps: Math.round(frames / 5), peorMs: Math.round(worst), modo: body.className });
+      frames = 0; worst = 0;
+    }, 5000);
+    // Cuándo se pinta cada cambio de letra (hora del servidor), para medir el retraso.
+    let lastT = null;
+    Timer.onChange((s) => {
+      const t = view(s).text || '';
+      if (t === lastT) return;
+      lastT = t;
+      const llega = Timer.now();
+      requestAnimationFrame(() => requestAnimationFrame(() => post({ texto: t.slice(0, 12), llegaMs: llega, pintaMs: Timer.now() })));
+    });
+  }
+  // Abierta desde otro equipo (tablet, móvil): no tiene las cámaras de este PC.
+  const REMOTE_VIEW = !/^(127\.|localhost$|\[::1\]$)/.test(location.hostname);
+  // Transparencia real solo en las vistas previas y en OBS/vMix (?alfa); en pantallas reales, negro.
+  const ALPHA = PREVIEW || new URLSearchParams(location.search).has('alfa');
+  document.documentElement.classList.toggle('alpha', ALPHA);
+  document.documentElement.classList.toggle('preview-cs', PREVIEW);
+  // En OBS/vMix solo debe verse el contenido: ni botones ni la ayuda de la pantalla de espera.
+  body.classList.toggle('obs', ALPHA && !PREVIEW);
+  body.classList.toggle('preview', PREVIEW);
+  body.classList.toggle('salida', SALIDA);
+  // ?senal: ventana de «Letras remoto» que manda esta salida por el HDMI de otra PC.
+  const SENAL = new URLSearchParams(location.search).has('senal');
+  body.classList.toggle('senal', SENAL);
+  body.classList.toggle('incrustado', new URLSearchParams(location.search).has('incrustado'));
+  let lastStatus = null;
+  let lastPhase = null;
+  let lastLook = null;
+  let lastMsg = null;
+  let outVisible = null;
+  let lastActSig = null; // lo último que mostró esta salida (para avisar cuando cambia)
+  let wakeLock = null;
+
+  // ---- Dígitos animados ----
+  const slots = [];
+  $('time').innerHTML = '';
+  for (const ch of '00:00:00') {
+    const el = document.createElement('span');
+    if (ch === ':') { el.className = 'sep'; el.textContent = ':'; }
+    else { el.className = 'd'; el.innerHTML = '<span>0</span>'; slots.push(el); }
+    $('time').appendChild(el);
+  }
+  let shown = '000000';
+  function setTime(text, animate) {
+    const digits = text.replace(/:/g, '');
+    if (digits === shown) return;
+    slots.forEach((slot, i) => {
+      if (digits[i] === shown[i]) return;
+      slot.querySelectorAll('.out').forEach((n) => n.remove());
+      const old = slot.querySelector('span:not(.out)');
+      const next = document.createElement('span');
+      next.textContent = digits[i];
+      if (animate && old) {
+        old.className = 'out';
+        next.className = 'in';
+        setTimeout(() => old.remove(), 600);
+      } else if (old) {
+        old.remove();
+      }
+      slot.appendChild(next);
+    });
+    shown = digits;
+  }
+
+  // Reinicia una animación de una sola vez (clase en body o elemento).
+  function play(el, cls, ms) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    clearTimeout(el['_t' + cls]);
+    el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+  }
+
+  // Pantalla completa real: oculta también las barras del sistema. iPad usa el nombre webkit.
+  const fsActive = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function enterFullscreen() {
+    if (fsActive()) return;
+    const root = document.documentElement;
+    if (root.requestFullscreen) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+  }
+  function toggleFullscreen() {
+    if (!fsActive()) enterFullscreen();
+    else if (document.exitFullscreen) document.exitFullscreen();
+    else document.webkitExitFullscreen();
+  }
+
+  async function keepAwake(on) {
+    try {
+      if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch { /* no disponible fuera de https/localhost */ }
+  }
+
+  // ---- Letras de cantos ----
+  function screenMode(s) {
+    const scr = view(s);
+    const m = scr.mode;
+    if (m === 'media' && !(scr.media && scr.media.url)) return 'black';
+    return m === 'lyrics' || m === 'black' || m === 'media' || m === 'empty' || m === 'comp' || m === 'nombres' ? m : 'timer';
+  }
+
+  // ---- Anuncios (imagen / video) ----
+  // El sonido sale por una sola pantalla: en el PC, la que la app elige como «anfitriona»
+  // de audio; o la tablet, si así se eligió en Anuncios › Audio.
+  // Salidas abiertas en el PC, en orden ('' = duplicado en ventana). Entre las que muestran el
+  // contenido que lleva el sonido (state.audioFrom), solo la primera lo reproduce.
+  let openOutputs = [];
+  if (BRIDGE) {
+    BRIDGE.openOutputs().then((l) => { openOutputs = l; });
+    BRIDGE.onOutputs((l) => { openOutputs = l; });
+  }
+  function soundFor(s) {
+    if (PREVIEW) return null;
+    const a = (s.screen && s.screen.audio) || {};
+    const target = a.target || 'pc';
+    const from = s.audioFrom || 'main';
+    if (sourceKey(s, OUT) !== from) return null;
+    const mine = BRIDGE
+      ? target === 'pc' && openOutputs.find((k) => sourceKey(s, k) === from) === OUT
+      : target === 'tablet';
+    return mine ? { volume: a.volume, deviceId: BRIDGE ? a.deviceId : undefined } : null;
+  }
+
+  let mediaKey = '';
+  let mediaEl = null;
+  function renderMedia(scr, mode) {
+    const m = mode === 'media' && scr.media && scr.media.kind !== 'capture' ? scr.media : null;
+    const key = m ? m.id + ':' + m.take : '';
+    $('media').classList.toggle('cover', !!m && m.fit === 'cover');
+    if (key === mediaKey) return;
+    mediaKey = key;
+    // Diapositivas de «Presentar con MeDios»: la anterior se queda hasta que la nueva está lista y
+    // la nueva entra con la transición de PowerPoint (sin pasar por negro ni entrecortarse).
+    if (m && m.ppt && m.kind === 'image') { pptCambio(m); return; }
+    // Funde la imagen/video anterior y lo quita al terminar.
+    if (mediaEl) retirar(mediaEl, 600);
+    mediaEl = null;
+    $('unmute').hidden = true;
+    if (!m) return;
+    // Fuente «Navegador» (Output › + Agregar): la página en un marco.
+    if (m.kind === 'camera' && m.fuente && m.fuente.tipo === 'web') {
+      const fr = document.createElement('iframe');
+      fr.className = 'm web';
+      fr.allow = 'autoplay; encrypted-media; fullscreen';
+      fr.referrerPolicy = 'strict-origin-when-cross-origin';
+      fr.addEventListener('load', () => fr.classList.add('on'), { once: true });
+      fr.src = m.fuente.url;
+      setTimeout(() => fr.classList.add('on'), 4000); // si la página tarda, se muestra igual
+      $('media').appendChild(fr);
+      mediaEl = fr;
+      return;
+    }
+    // Fuente de audio: suena (si esta salida es la del audio) y se ven barras que lo siguen.
+    if (m.kind === 'camera' && m.fuente && m.fuente.tipo === 'audio' && !REMOTE_VIEW) {
+      const box = document.createElement('div');
+      box.className = 'm aud';
+      const cv = document.createElement('canvas');
+      cv.width = 640; cv.height = 240;
+      box.appendChild(cv);
+      $('media').appendChild(box);
+      mediaEl = box;
+      const conectar = () => {
+        if (mediaEl !== box) return;
+        liveStream(m).then((stream) => {
+          if (mediaEl !== box) { stream.getTracks().forEach((t) => t.stop()); return; }
+          box.srcObject = stream; // para cortarlo al quitarla (como las cámaras)
+          const au = new Audio();
+          au.srcObject = stream;
+          au.muted = true;
+          au.play().catch(() => {});
+          box._audio = au;
+          let ctx;
+          try { ctx = new AudioContext(); } catch { ctx = null; }
+          if (ctx) {
+            const an = ctx.createAnalyser();
+            an.fftSize = 128;
+            ctx.createMediaStreamSource(stream).connect(an);
+            const datos = new Uint8Array(an.frequencyBinCount);
+            const g = cv.getContext('2d');
+            const N = 32;
+            const prev = new Array(N).fill(0);
+            const dibujar = () => {
+              if (mediaEl !== box) { try { ctx.close(); } catch { /* ya */ } return; }
+              requestAnimationFrame(dibujar);
+              an.getByteFrequencyData(datos);
+              g.clearRect(0, 0, cv.width, cv.height);
+              const w = cv.width / N;
+              for (let i = 0; i < N; i++) {
+                const v = datos[Math.min(datos.length - 1, Math.floor(i * datos.length / N / 1.4))] / 255;
+                prev[i] = Math.max(v, prev[i] * 0.9); // caen despacio: se ve suave
+                const h = Math.max(6, prev[i] * cv.height * 0.9);
+                const x = i * w + w * 0.18, bw = w * 0.64, y = (cv.height - h) / 2;
+                const grad = g.createLinearGradient(0, y, 0, y + h);
+                grad.addColorStop(0, '#7fe0d6'); grad.addColorStop(1, '#2f8f88');
+                g.fillStyle = grad;
+                g.beginPath(); g.roundRect(x, y, bw, h, bw / 2); g.fill();
+              }
+            };
+            dibujar();
+          }
+          box.classList.add('on');
+          stream.getAudioTracks().forEach((t) => { t.onended = () => setTimeout(conectar, 1500); });
+        }).catch(() => setTimeout(conectar, 3000));
+      };
+      setTimeout(conectar, 0);
+      return;
+    }
+    const live = m.kind === 'camera';
+    if (live && REMOTE_VIEW) {
+      // En la tablet: la cámara del PC llega por la red como imágenes (la envía la app del PC).
+      const img = document.createElement('img');
+      img.className = 'm on';
+      img.dataset.camera = '1';
+      img.src = '/cam.mjpg?t=' + m.take;
+      $('media').appendChild(img);
+      mediaEl = img;
+      return;
+    }
+    // Video Web (YouTube). En las vistas previas de la app solo se ve su miniatura (el video en vivo
+    // está en la ventana «Video Web»); en las TV, el reproductor oficial de YouTube, sin controles.
+    if (m.kind === 'youtube') {
+      // También en los cuadritos de la app se ve el video en movimiento (siempre sin sonido); mientras
+      // carga, su miniatura. Los cuadritos que no se ven lo pausan.
+      const box = document.createElement('div');
+      box.className = 'm yt' + (PREVIEW ? ' on' : '');
+      box.innerHTML = `<img class="yt-mini" src="https://i.ytimg.com/vi/${encodeURIComponent(m.yt)}/hqdefault.jpg" alt="" referrerpolicy="no-referrer">`;
+      // Los cuadritos de la app NO abren otro YouTube (cada uno bajaría el video aparte y el
+      // internet no alcanza: las TV se cortaban). Muestran la portada con su barra de avance.
+      if (PREVIEW) {
+        box.insertAdjacentHTML('beforeend', '<div class="yt-prog"><i></i></div>');
+        box._ytBar = box.querySelector('.yt-prog i');
+        $('media').appendChild(box);
+        mediaEl = box;
+        return;
+      }
+      const inner = ytMarco(m.yt);
+      box.appendChild(inner);
+      $('media').appendChild(box);
+      mediaEl = box;
+      const log = (t) => { try { if (SALIDA && BRIDGE && BRIDGE.registro) BRIDGE.registro(`Salida ${slotIndexFor(Timer.state, OUT)} · Video web: ${t}`); } catch { /* sin registro */ } };
+      cargarYT().then((YT) => {
+        if (mediaEl !== box) return;
+        const p = new YT.Player(inner, {
+          events: {
+            onReady: () => { try { p.mute(); } catch { /* listo */ } box._yt = p; box.classList.add('on', 'listo'); },
+            onError: (e) => log(`«${m.name || m.yt}» no se pudo ver (${YT_ERRORES[e.data] || 'error ' + e.data})`),
+          },
+        });
+        box._ytp = p;
+      }).catch((err) => log((err && err.message) || 'no se pudo cargar YouTube'));
+      return;
+    }
+    // Vista previa dentro de la app: el video no se abre aquí; se dibuja la copia única que tiene
+    // la ventana principal (anuncios.js › videoCompartido). Así 6–8 cuadritos no traban la PC.
+    const compartido = PREVIEW && m.kind === 'video' && videoCompartido();
+    if (compartido) {
+      const c = document.createElement('canvas');
+      c.className = 'm';
+      const ctx = c.getContext('2d', { alpha: false });
+      let lastT = -1, lastDraw = 0;
+      const tick = (now) => {
+        if (mediaEl !== c) return;
+        requestAnimationFrame(tick);
+        if (previewHidden() || now - lastDraw < 32) return; // ~30 cuadros por segundo bastan
+        const cur = view(Timer.state).media;
+        const v = compartido(cur && cur.id === m.id && cur.take === m.take ? cur : m);
+        if (v.readyState < 2 || !v.videoWidth) return;
+        if (v.currentTime === lastT && c.classList.contains('on')) return; // pausado: nada nuevo
+        const w = Math.min(640, v.videoWidth), h = Math.round((w * v.videoHeight) / v.videoWidth);
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        ctx.drawImage(v, 0, 0, w, h);
+        lastT = v.currentTime; lastDraw = now;
+        c.classList.add('on');
+      };
+      requestAnimationFrame(tick);
+      $('media').appendChild(c);
+      mediaEl = c;
+      return;
+    }
+    const el = document.createElement(m.kind === 'video' || live ? 'video' : 'img');
+    el.className = 'm';
+    if (live) {
+      // Señal de una cámara o del ATEM por USB (solo en este PC: un navegador por
+      // la red la recibe como imágenes, arriba).
+      el.playsInline = true;
+      el.muted = true;
+      el.autoplay = true;
+      el.dataset.camera = '1';
+      el.addEventListener('loadeddata', () => el.classList.add('on'), { once: true });
+      // PowerPoint: si la presentación aún no está abierta (o se cierra), se espera y se vuelve a
+      // conectar sola en cuanto empiece.
+      const isPpt = m.deviceId === PPT_ID;
+      // Registro (solo las salidas del PC): qué ventana se captura o por qué no se puede.
+      let fallas = 0;
+      const log = (t) => { try { if (SALIDA && BRIDGE && BRIDGE.registro) BRIDGE.registro(`Salida ${slotIndexFor(Timer.state, OUT)} · PowerPoint: ${t}`); } catch { /* sin registro */ } };
+      const attach = () => {
+        if (mediaEl !== el) return;
+        liveStream(m)
+          .then((stream) => {
+            if (mediaEl !== el) { stream.getTracks().forEach((t) => t.stop()); return; }
+            el.srcObject = stream;
+            el.play().catch(() => {});
+            if (isPpt) {
+              BRIDGE && BRIDGE.pptSource && BRIDGE.pptSource().then((s) => log(`capturando «${s ? s.name : '?'}»${fallas ? ` (después de ${fallas} intentos)` : ''}`)).catch(() => {});
+              fallas = 0;
+              stream.getVideoTracks().forEach((t) => { t.onended = () => { log('la captura se cortó; se reintenta'); el.classList.remove('on'); setTimeout(attach, 1500); }; });
+            }
+          })
+          .catch((err) => {
+            if (!isPpt) return;
+            if (fallas === 0 || fallas === 5 || fallas % 30 === 0) log(`no se pudo capturar (${(err && err.message) || err})`);
+            fallas++;
+            setTimeout(attach, 2000);
+          });
+      };
+      setTimeout(attach, 0);
+      $('media').appendChild(el);
+      mediaEl = el;
+      return;
+    }
+    if (m.kind === 'video') {
+      el.playsInline = true;
+      el.muted = true;
+      el.preload = previewHidden() ? 'metadata' : 'auto';
+      el.disablePictureInPicture = true;
+      el.addEventListener('loadeddata', () => el.classList.add('on'), { once: true });
+      // Si no abre (formato que la PC no puede leer, o se cortó la carga), se intenta una vez más
+      // y queda anotado en el registro qué pasó.
+      let reintento = false;
+      el.addEventListener('error', () => {
+        const e = el.error;
+        const why = !e ? 'desconocido' : e.code === 4 ? 'formato no compatible (prueba convertirlo a MP4 H.264)' : e.code === 2 ? 'se cortó la carga' : e.code === 3 ? 'no se pudo decodificar' : 'código ' + e.code;
+        try { if (SALIDA && BRIDGE && BRIDGE.registro) BRIDGE.registro(`Salida ${slotIndexFor(Timer.state, OUT)} · Video «${m.name || ''}»: no abrió (${why})${reintento ? ' otra vez' : ''}`); } catch { /* sin registro */ }
+        if (!reintento && mediaEl === el && (!e || e.code !== 4)) {
+          reintento = true;
+          setTimeout(() => { if (mediaEl === el) { el.src = m.url + (m.url.includes('?') ? '&' : '?') + 'r=' + Date.now(); el.load(); } }, 800);
+        }
+      });
+    } else {
+      el.addEventListener('load', () => el.classList.add('on'), { once: true });
+    }
+    // Imagen de internet («Imagen Web»): sin enviar de qué página viene, para que el sitio no la bloquee.
+    if (/^https?:\/\//i.test(m.url)) el.referrerPolicy = 'no-referrer';
+    el.src = m.url;
+    $('media').appendChild(el);
+    mediaEl = el;
+  }
+  // Quita una imagen/video/cámara de la salida (con su fundido si ms > 0) y corta lo que esté usando.
+  function retirar(old, ms) {
+    old.classList.remove('on');
+    if (old.srcObject) { old.srcObject.getTracks().forEach((t) => t.stop()); old.srcObject = null; }
+    if (old.tagName === 'VIDEO') old.pause();
+    if (old._ytp) { try { old._ytp.mute(); old._ytp.pauseVideo(); } catch { /* aún cargando */ } setTimeout(() => { try { old._ytp.destroy(); } catch { /* ya cerrado */ } }, 600); }
+    // Quitar la dirección corta la señal de la cámara que llega por la red.
+    setTimeout(() => { if (old.dataset.camera) old.removeAttribute('src'); old.remove(); }, ms);
+  }
+
+  // ---- «Presentar con MeDios»: cambio de diapositiva con su transición ----
+  // m.ppt = { t, dir, d }: corte, fundido, negro, empujar, cubrir, descubrir, barrido, dividir, caja,
+  // circulo o zoom; dir: izq/der/arriba/abajo (hacia dónde se mueve) o h/v; d en segundos.
+  // La nueva se decodifica ANTES de mostrarse (no se ve a medias) y solo se anima transform,
+  // opacity o clip-path, que el equipo hace sin trabarse. m.pre: la que sigue (se deja cargada).
+  let pptPre = null;
+  function pptCambio(m) {
+    const el = document.createElement('img');
+    el.className = 'm on ppt';
+    el.decoding = 'async';
+    el.src = m.url;
+    mediaEl = el;
+    $('unmute').hidden = true;
+    if (m.pre && (!pptPre || pptPre._u !== m.pre)) { pptPre = new Image(); pptPre._u = m.pre; pptPre.decoding = 'async'; pptPre.src = m.pre; pptPre.decode().catch(() => {}); }
+    (el.decode ? el.decode() : Promise.resolve()).catch(() => {}).then(() => {
+      if (mediaEl !== el) return; // ya pidieron otra (pasaron rápido): esta se salta
+      const box = $('media');
+      const debajo = [...box.children].filter((x) => x !== el && x.classList.contains('m'));
+      // Si la anterior aún estaba entrando (pasaron rápido), se termina ya.
+      debajo.forEach((x) => x.getAnimations().forEach((a) => { try { a.finish(); } catch { /* ya */ } }));
+      const arriba = debajo[debajo.length - 1] || null;
+      const desdePpt = !!(arriba && arriba.classList.contains('ppt'));
+      const tr = desdePpt ? m.ppt : { t: 'fundido', d: 0.5 };
+      const ms = Math.round(1000 * (tr.d || 0.7));
+      const ease = 'cubic-bezier(.45, 0, .2, 1)';
+      const opt = { duration: ms, easing: ease, fill: 'both' };
+      const mov = { izq: ['100%', 0, '-100%', 0], der: ['-100%', 0, '100%', 0], arriba: [0, '100%', 0, '-100%'], abajo: [0, '-100%', 0, '100%'] }[tr.dir] || ['100%', 0, '-100%', 0];
+      const tx = (x, y) => `translate(${x || 0}, ${y || 0})`;
+      const anims = [];
+      if (tr.t === 'descubrir' && arriba) {
+        box.insertBefore(el, arriba); // la nueva queda debajo y la anterior se va
+        anims.push(arriba.animate([{ transform: 'none' }, { transform: tx(mov[2], mov[3]) }], opt));
+      } else {
+        if (anotEl && anotEl.parentNode === box) box.insertBefore(el, anotEl); else box.appendChild(el);
+        if (!arriba || tr.t === 'fundido') anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], opt));
+        else if (tr.t === 'negro') {
+          anims.push(arriba.animate([{ opacity: 1 }, { opacity: 0 }], { ...opt, duration: ms / 2 }));
+          anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { ...opt, duration: ms / 2, delay: ms / 2 }));
+        } else if (tr.t === 'empujar') {
+          anims.push(el.animate([{ transform: tx(mov[0], mov[1]) }, { transform: 'none' }], opt));
+          anims.push(arriba.animate([{ transform: 'none' }, { transform: tx(mov[2], mov[3]) }], opt));
+        } else if (tr.t === 'cubrir') anims.push(el.animate([{ transform: tx(mov[0], mov[1]) }, { transform: 'none' }], opt));
+        else if (tr.t === 'barrido') {
+          const ini = { izq: 'inset(0 0 0 100%)', der: 'inset(0 100% 0 0)', arriba: 'inset(100% 0 0 0)', abajo: 'inset(0 0 100% 0)' }[tr.dir] || 'inset(0 0 0 100%)';
+          anims.push(el.animate([{ clipPath: ini }, { clipPath: 'inset(0 0 0 0)' }], opt));
+        } else if (tr.t === 'dividir') anims.push(el.animate([{ clipPath: tr.dir === 'v' ? 'inset(0 50% 0 50%)' : 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0 0 0 0)' }], opt));
+        else if (tr.t === 'caja') anims.push(el.animate([{ clipPath: 'inset(50% 50% 50% 50%)' }, { clipPath: 'inset(0 0 0 0)' }], opt));
+        else if (tr.t === 'circulo') anims.push(el.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], opt));
+        else if (tr.t === 'zoom') anims.push(el.animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'none' }], opt));
+        // corte: sin animación
+      }
+      Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(() => {
+        debajo.forEach((x) => { if (x !== mediaEl) { x.style.visibility = 'hidden'; retirar(x, 0); } });
+        anims.forEach((a) => { try { a.cancel(); } catch { /* ya */ } }); // deja la imagen tal cual (sin estilos de la animación)
+        if (mediaEl === el) renderAnot(anotLast);
+      });
+    });
+  }
+
+  // ---- Marcas sobre una imagen (Output › «Marcar / ampliar») ----
+  // Ampliar una parte, recuadros, círculos, lápiz, texto y el puntero: todo en un SVG encima de
+  // la imagen, que se mueve y amplía junto con ella (suave). Ver common.js › anotVista.
+  let anotEl = null, anotSig = '', anotTake = null, anotLast = null;
+  const anotVistos = new Set();
+  function renderAnot(m) {
+    anotLast = m;
+    const img = mediaEl && mediaEl.tagName === 'IMG' ? mediaEl : null;
+    const ann = m && m.kind === 'image' && img ? m.ann : null;
+    if (!anotEl) {
+      anotEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      anotEl.setAttribute('class', 'anot');
+      $('media').appendChild(anotEl);
+    }
+    if (img && !img._anotLoad) { img._anotLoad = true; img.addEventListener('load', () => renderAnot(anotLast)); }
+    if (m && m.take !== anotTake) { anotTake = m.take; anotVistos.clear(); anotSig = ''; anotEl.innerHTML = ''; }
+    if (!ann || !img.naturalWidth) {
+      if (img && img.style.transform) img.style.transform = '';
+      anotEl.style.transform = '';
+      if (anotEl.innerHTML) { anotEl.innerHTML = ''; anotSig = ''; }
+      return;
+    }
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const box = $('media');
+    const v = anotVista(W, H, box.clientWidth || innerWidth, box.clientHeight || innerHeight, m.fit, ann.z);
+    const css = anotCss(v);
+    if (img.style.transform !== css) { img.style.transform = css === 'none' ? '' : css; anotEl.style.transform = img.style.transform; }
+    if (anotEl.parentNode !== box || anotEl.nextSibling) box.appendChild(anotEl); // siempre encima de la imagen
+    const sig = JSON.stringify([W, H, m.fit, v.k, ann.marks || [], ann.ptr || null]);
+    if (sig === anotSig) return;
+    anotSig = sig;
+    anotEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    anotEl.setAttribute('preserveAspectRatio', m.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet');
+    anotEl.innerHTML = anotSvgHtml(ann, W, H, v.k);
+    // Las marcas nuevas aparecen con un fundido (las que ya estaban, quietas).
+    anotEl.querySelectorAll('.am').forEach((g) => { if (!anotVistos.has(g.dataset.id)) { anotVistos.add(g.dataset.id); g.classList.add('nueva'); } });
+  }
+  addEventListener('resize', () => { anotSig = ''; renderAnot(anotLast); });
+
+  // ---- 2ª fuente (fondo detrás del contenido) ----
+  let bgKey = '';
+  let bgEl = null;
+  function renderBackground(bg) {
+    const key = !bg ? '' : bg.kind === 'media' ? `m:${bg.media.id}:${bg.media.take}:${bg.media.fit}` : `${bg.kind}:${bg.key || ''}`;
+    if (key === bgKey) return;
+    bgKey = key;
+    if (bgEl) { const old = bgEl; old.classList.remove('on'); if (old.tagName === 'VIDEO') old.pause(); setTimeout(() => old.remove(), 1300); }
+    bgEl = null;
+    if (!bg) return;
+    let el;
+    if (bg.kind === 'media') {
+      el = document.createElement(bg.media.kind === 'video' ? 'video' : 'img');
+      if (el.tagName === 'VIDEO') { el.muted = true; el.playsInline = true; el.preload = 'auto'; el.addEventListener('loadeddata', () => el.classList.add('on'), { once: true }); }
+      else el.addEventListener('load', () => el.classList.add('on'), { once: true });
+      el.style.objectFit = bg.media.fit === 'contain' ? 'contain' : 'cover';
+      el.src = bg.media.url;
+    } else {
+      // Color: el mismo fondo difuminado de las letras, o negro.
+      const b = bg.kind === 'black' ? BLACK_LOOK : BACKGROUNDS[bg.key];
+      el = document.createElement('div');
+      el.style.background = `radial-gradient(70% 70% at 15% 10%, ${b.tint1}, transparent 70%), radial-gradient(70% 70% at 90% 100%, ${b.tint2}, transparent 70%), ${b.color}`;
+      requestAnimationFrame(() => el.classList.add('on'));
+    }
+    $('bgLayer').appendChild(el);
+    bgEl = el;
+  }
+
+  // Las vistas previas que no se ven (otra pestaña de la app) no decodifican el video: antes había
+  // hasta 8 copias del mismo video corriendo a la vez y la PC se trababa.
+  // La copia única del video que ofrece la ventana principal (si esta vista previa está en ella).
+  function videoCompartido() {
+    try { return window.parent !== window && typeof window.parent.videoCompartido === 'function' ? window.parent.videoCompartido : null; } catch { return null; }
+  }
+  // Se pregunta muchas veces por segundo: la respuesta se guarda 1/4 de segundo (preguntar obliga a la
+  // ventana principal a acomodar todo).
+  var ocultaVal = false, ocultaT = -1e9; // var: se puede usar antes de esta línea
+  function previewHidden() {
+    if (!PREVIEW) return false;
+    const ahora = performance.now();
+    if (ahora - ocultaT < 250) return ocultaVal;
+    ocultaT = ahora;
+    try { const f = window.frameElement; ocultaVal = !!f && !f.getClientRects().length; } catch { ocultaVal = false; }
+    return ocultaVal;
+  }
+  setInterval(() => {
+    if (previewHidden()) {
+      // Todo video de esta vista previa (archivo, 2ª fuente y fondos de letra) se detiene mientras
+      // no se vea; al volver a verse, los fondos siguen solos.
+      document.querySelectorAll('video').forEach((v) => { if (!v.dataset.camera && !v.paused) { v.pause(); v._oculto = true; } });
+      if (mediaEl && mediaEl._yt) { try { if (mediaEl._yt.getPlayerState() === 1) mediaEl._yt.pauseVideo(); } catch { /* cargando */ } }
+      return;
+    }
+    document.querySelectorAll('video').forEach((v) => { if (v._oculto) { v._oculto = false; if (v.autoplay) v.play().catch(() => {}); } });
+    // El video del fondo va en silencio y sincronizado con las demás pantallas.
+    const bg = view(Timer.state).background;
+    if (bgEl && bgEl.tagName === 'VIDEO' && bg && bg.kind === 'media') syncVideo(bgEl, bg.media, null);
+    const scr = view(Timer.state);
+    if (mediaEl) mediaEl.classList.toggle('saliendo', screenMode(Timer.state) === 'media' && !!(scr.media && scr.media.saliendo));
+    if (mediaEl && mediaEl._ytBar && scr.media && scr.media.kind === 'youtube') {
+      const d = Number(scr.media.duration) || 0;
+      mediaEl._ytBar.style.width = d ? Math.min(100, (mediaPosition(scr.media) / d) * 100) + '%' : '0%';
+    }
+    // Video Web: mismo reloj; si esta TV es la que suena, su audio va a la salida elegida (jack).
+    if (mediaEl && mediaEl._yt && screenMode(Timer.state) === 'media' && scr.media && scr.media.kind === 'youtube') {
+      const sound = conMezcla(conSalida(soundFor(Timer.state), scr.media), scr.media);
+      const prep = !PREVIEW && ytPrep(mediaEl._yt, scr.media, 90);
+      mediaEl.classList.toggle('prep', prep);
+      if (!prep) ytSync(mediaEl._yt, scr.media, sound);
+      const ytp = mediaEl._yt, med = scr.media;
+      ytVigia(ytp, prep || (med.playing && Timer.now() > Number(med.startedAt || 0)), () => {
+        // Solo se vuelve a cargar en el mismo punto. (Antes también se borraba la sesión de YouTube, y
+        // eso lo empeoraba: después todos los reproductores se frenaban a los pocos segundos.)
+        try { if (SALIDA && BRIDGE && BRIDGE.registro) BRIDGE.registro(`Salida ${slotIndexFor(Timer.state, OUT)} · Video web: YouTube se quedó cargando; se volvió a cargar`); } catch { /* sin registro */ }
+        ytRecargar(ytp, view(Timer.state).media || med);
+      });
+      ytSubs(mediaEl._yt, scr.media.cc);
+      // La TV que suena avisa su tiempo: el reloj de todas se ajusta a ella (el audio manda).
+      if (sound && BRIDGE && BRIDGE.ytReloj && Date.now() - (mediaEl._relojAt || 0) > 1000) {
+        mediaEl._relojAt = Date.now();
+        try { if (mediaEl._yt.getPlayerState() === 1) BRIDGE.ytReloj({ take: scr.media.take, t: mediaEl._yt.getCurrentTime(), at: Timer.now() }); } catch { /* cargando */ }
+      }
+      if (sound && BRIDGE && BRIDGE.ytSink && Date.now() - (mediaEl._sinkAt || 0) > 2500) {
+        mediaEl._sinkAt = Date.now();
+        const a = (Timer.state.screen && Timer.state.screen.audio) || {};
+        BRIDGE.ytSink(a.deviceId && a.deviceId !== 'default' ? a.label || '' : '').catch(() => {});
+      }
+    }
+    if (mediaEl && mediaEl._audio && scr.media && scr.media.fuente) {
+      const au = mediaEl._audio;
+      const a = (Timer.state.screen && Timer.state.screen.audio) || {};
+      const sound = conMezcla(conSalida(soundFor(Timer.state), scr.media), scr.media);
+      // «Todo el sonido de la PC» no puede volver a salir por el mismo altavoz: se repetiría sin fin.
+      const eco = scr.media.fuente.entrada === 'sistema' && (!a.deviceId || a.deviceId === 'default');
+      const suena = !!sound && !eco;
+      if (au.muted === suena) au.muted = !suena;
+      const eqF = ajusteAudio(scr.media).eq;
+      if (suena && (eqF.g || eqF.m || eqF.a || mediaEl._eq) && mediaEl.srcObject) {
+        // Con ecualizador: la señal va por el AudioContext y el elemento queda en silencio.
+        if (!mediaEl._eq) { try { mediaEl._eq = ecualizador(mediaEl.srcObject); } catch { mediaEl._eq = null; } }
+        if (mediaEl._eq) {
+          if (!au.muted) au.muted = true;
+          mediaEl._eq.poner(eqF);
+          mediaEl._eq.vol.gain.value = Math.max(0, Math.min(1, sound.volume == null ? 1 : sound.volume));
+          mediaEl._eq.salida(sound.deviceId);
+        }
+      } else if (suena) {
+        const vol = Math.max(0, Math.min(1, sound.volume == null ? 1 : sound.volume));
+        if (Math.abs(au.volume - vol) > 0.001) au.volume = vol;
+        if (sound.deviceId && au.setSinkId && au._sink !== sound.deviceId) { au._sink = sound.deviceId; au.setSinkId(sound.deviceId === 'default' ? '' : sound.deviceId).catch(() => {}); }
+      } else if (mediaEl._eq) mediaEl._eq.vol.gain.value = 0;
+      if (eco && sound && !mediaEl._avisoEco) {
+        mediaEl._avisoEco = true;
+        try { if (SALIDA && BRIDGE && BRIDGE.registro) BRIDGE.registro('Audio de la PC: no se reproduce por la salida predeterminada (se repetiría). Elige otra salida de audio en Output › Controles.'); } catch { /* sin registro */ }
+      }
+    }
+    if (mediaEl && mediaEl.tagName === 'VIDEO' && !mediaEl.dataset.camera && screenMode(Timer.state) === 'media') {
+      const sound = conMezcla(conSalida(soundFor(Timer.state), scr.media), scr.media);
+      // Ecualizador: solo si la fuente lo usa (y solo en la salida que suena).
+      const eqA = ajusteAudio(scr.media).eq;
+      if (sound && !PREVIEW && (eqA.g || eqA.m || eqA.a || mediaEl._eq)) {
+        if (!mediaEl._eq) { try { mediaEl._eq = ecualizador(mediaEl); } catch { mediaEl._eq = null; } }
+        if (mediaEl._eq) { mediaEl._eq.poner(eqA); mediaEl._eq.salida(sound.deviceId); if (mediaEl._eq.ctx.state === 'suspended') mediaEl._eq.ctx.resume().catch(() => {}); }
+      }
+      syncVideo(mediaEl, scr.media, sound);
+      // Si el sonido debe salir aquí pero el navegador lo bloqueó, se muestra el aviso para activarlo.
+      $('unmute').hidden = !(sound && mediaEl._blocked);
+    } else {
+      $('unmute').hidden = true;
+    }
+  }, 50);
+  $('unmute').addEventListener('click', () => {
+    $('unmute').hidden = true;
+    if (mediaEl && mediaEl.tagName === 'VIDEO') { mediaEl._blocked = false; mediaEl.muted = false; mediaEl.play().catch(() => {}); }
+  });
+
+  // Fondo animado: se dibuja a media resolución (es difuminado) y más liviano en las vistas previas.
+  const motionCtx = $('motion').getContext('2d');
+  let motionAt = 0;
+  // Cambio de un fondo animado a otro: el anterior se sigue moviendo mientras se desenfoca y se
+  // desvanece despacio sobre el nuevo (1.8 s, curva suave). Sin cortes.
+  let MOTION_FADE = 1800; // el cambio de fondo (Editor › Animaciones)
+  let BG_BLUR = true;
+  let motionCur = null; // { key, cfg }
+  let motionOld = null; // { cfg, start }
+  let motionOff = null; // lienzo de apoyo para dibujar el anterior
+  function renderMotion(cfg, key) {
+    const now = performance.now();
+    if (now - motionAt < (PREVIEW ? 66 : LITE ? 50 : 33)) return;
+    motionAt = now;
+    const cv = $('motion');
+    // En modo ligero el fondo animado se dibuja a menos resolución (la TV lo estira).
+    const w = PREVIEW ? 480 : LITE ? 640 : Math.min(1280, Math.round(innerWidth / 1.5)) || 960;
+    const h = Math.round((w * innerHeight) / Math.max(1, innerWidth)) || 540;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const t = Timer.now() / 1000;
+    if (motionCur && motionCur.key !== key && !matchMedia('(prefers-reduced-motion: reduce)').matches) motionOld = { cfg: motionCur.cfg, start: now };
+    motionCur = { key, cfg };
+    drawMotion(motionCtx, w, h, cfg, t);
+    if (!motionOld) return;
+    const p = Math.min(1, (now - motionOld.start) / MOTION_FADE);
+    if (p >= 1) { motionOld = null; return; }
+    const e = 0.5 - 0.5 * Math.cos(Math.PI * p); // suave al empezar y al terminar
+    if (!motionOff) motionOff = document.createElement('canvas');
+    if (motionOff.width !== w || motionOff.height !== h) { motionOff.width = w; motionOff.height = h; }
+    drawMotion(motionOff.getContext('2d'), w, h, motionOld.cfg, t);
+    motionCtx.save();
+    motionCtx.globalAlpha = 1 - e;
+    if (!LITE && BG_BLUR) motionCtx.filter = `blur(${(e * 10).toFixed(1)}px)`;
+    motionCtx.drawImage(motionOff, 0, 0);
+    motionCtx.restore();
+  }
+
+  // Estilo de letra que muestra esta salida: tamaño y ancho en %, recuadro y si enseña la siguiente.
+  let lyrStyle = { size: 100, width: 88, box: false, next: false };
+
+  // Tamaño de letra: el elegido en Letras, igual en todas las diapositivas. Solo se achica si una
+  // diapositiva no cabe en la pantalla (85% del alto).
+  // Con recuadro, el bloque se ajusta al texto (hasta ese ancho) y el recuadro lo acompaña.
+  function fitLyric(el) {
+    const maxW = (innerWidth * lyrStyle.width) / 100;
+    if (lyrStyle.box) { el.style.width = 'auto'; el.style.maxWidth = maxW + 'px'; }
+    else { el.style.width = maxW + 'px'; el.style.maxWidth = ''; }
+    let size = Math.min(innerHeight * 0.1, innerWidth * 0.062) * (lyrStyle.size / 100);
+    // Con el aviso «Sigue» encendido en esta salida, la letra se mide sola y con un poco de
+    // espacio guardado: así no cambia de tamaño cuando el aviso aparece o se va.
+    const sg = el.querySelector('.lyr-sigue');
+    if (sg) sg.style.display = 'none';
+    const maxH = innerHeight * 0.85 * (sigueReserve ? 0.85 : 1);
+    el.style.fontSize = size + 'px';
+    while ((el.offsetHeight > maxH || el.scrollWidth > el.clientWidth + 1) && size > 12) {
+      size *= 0.93;
+      el.style.fontSize = size + 'px';
+    }
+    if (sg) sg.style.display = '';
+  }
+  let sigueReserve = false;
+
+  // Aplica posición, tamaño, ancho, recuadro y fondo transparente; reajusta la letra si cambian.
+  let lastLayoutKey = '';
+  // Fondo que se ve: el de la escena «Fondo» (bgKey) o el del estilo de letra.
+  // Con un versículo de la Biblia, si se eligió un color de fondo en Biblia, ese va detrás (en las
+  // salidas «Letra con fondo»; «Solo letra» sigue sin fondo).
+  const bgKeyOf = (s, scr) => {
+    if (scr.bgKey) return scr.bgKey;
+    const b = lyricLayout(s, scr.layout || 0).bg;
+    const bf = s.bible && s.bible.bg;
+    return scr.songId === 'biblia' && b !== 'transparente' && /^#[0-9a-f]{6}$/i.test(bf || '') ? bf : b;
+  };
+  function applyLayout(s, scr, mode) {
+    const lay = lyricLayout(s, scr.layout || 0);
+    // Sin fondo: si la salida lo pide (cualquier modo) o si el estilo de letra es «Sin fondo».
+    const transparent = !!scr.transparent || (mode === 'lyrics' && bgKeyOf(s, scr) === 'transparente');
+    document.documentElement.classList.toggle('transparent-bg', transparent);
+    body.classList.toggle('transparent-bg', transparent);
+    // Ajustes generales de la letra (Letras › ⚙): solo para cantos.
+    const canto = !!scr.songId && scr.songId !== 'biblia';
+    const aj = letraAjustes(s);
+    const pos = canto && aj.posicion ? aj.posicion : lay.pos;
+    const ly = $('lyrics');
+    ly.classList.toggle('aj-on', canto);
+    ['ninguno', 'fuerte', 'contorno'].forEach((c) => ly.classList.toggle('aj-c-' + c, canto && aj.contorno === c));
+    ly.classList.toggle('aj-franja', canto && aj.franja);
+    ly.classList.toggle('aj-desenfoque', aj.desenfocar);
+    ly.style.setProperty('--aj-color', aj.color);
+    ly.style.setProperty('--aj-peso', aj.grosor);
+    ly.style.setProperty('--aj-lh', (aj.interlineado / 100).toFixed(2));
+    ly.style.setProperty('--aj-osc', (aj.oscurecer / 100).toFixed(2));
+    const conLetra = mode === 'lyrics' && !!scr.text;
+    ly.classList.toggle('aj-velo', conLetra && canto && (aj.oscurecer > 0 || aj.desenfocar));
+    ly.classList.toggle('aj-negro', mode === 'lyrics' && !scr.text && aj.sinLetra === 'negro' && scr.songId !== 'biblia' && !scr.transparent);
+    // Título y autor: en la primera diapositiva (arriba) o en una esquina mientras dura el canto.
+    const tit = $('lyrTitulo');
+    const verTit = conLetra && canto && !!scr.title && (aj.titulo === 'esquina' || (aj.titulo === 'inicio' && Number(scr.index) === 0));
+    if (verTit) {
+      const sig = scr.title + '\n' + (scr.author || '') + '\n' + aj.titulo;
+      if (tit.dataset.sig !== sig) {
+        tit.dataset.sig = sig;
+        tit.textContent = scr.title;
+        if (scr.author) { const sm = document.createElement('small'); sm.textContent = ' · ' + scr.author; tit.appendChild(sm); }
+      }
+      tit.classList.toggle('inicio', aj.titulo === 'inicio');
+      tit.classList.toggle('esquina', aj.titulo === 'esquina');
+    }
+    tit.classList.toggle('ver', verTit);
+    ly.style.setProperty('--lyr-align', { top: 'start', bottom: 'end' }[pos] || 'center');
+    $('lyrics').classList.toggle('boxed', !!lay.box);
+    // La letra que sigue: la decide cada salida (Output › «Letra que sigue»); si no, el estilo.
+    const showNext = typeof scr.nextLyric === 'boolean' ? scr.nextLyric : lay.next !== false;
+    lyrStyle = { size: (Number(lay.size) || 100) * (canto ? aj.tamano / 100 : 1), width: Math.max(20, Math.min(100, Number(lay.width) || 88)), box: !!lay.box, next: showNext, pos: pos || 'center', peso: canto ? aj.grosor : 0, lh: canto ? aj.interlineado : 0, c: canto ? aj.contorno : '', f: canto && aj.franja };
+    // Tipografía del canto (Letras › Aa). Los versículos van con la de siempre.
+    const fuente = scr.songId && scr.songId !== 'biblia' ? String(scr.font || '') : '';
+    const ff = fuente ? `"${fuente.replace(/"/g, '')}", var(--font)` : '';
+    if ($('lyrics').style.fontFamily !== ff) $('lyrics').style.fontFamily = ff;
+    const key = JSON.stringify([pos, lyrStyle, fuente]);
+    if (key !== lastLayoutKey) {
+      lastLayoutKey = key;
+      fitAll();
+    }
+  }
+
+  // ---- Letra actual y siguiente, como carrusel vertical ----
+  // La actual se ve normal; la siguiente, debajo y más pequeña. Al pasar a la siguiente, esta
+  // sube y crece hasta ocupar el lugar de la actual, la anterior se va hacia arriba y la nueva
+  // siguiente entra desde abajo. Si se salta a otra diapositiva, todo se funde.
+  const stack = $('lyrStack');
+  let mainEl = null;
+  let nextEl = null;
+  let curText = '';
+  let curNext = '';
+  // La siguiente se arma igual que se verá en grande (mismo tamaño y mismos renglones) y se
+  // muestra reducida: al subir solo crece, sin que el texto se acomode distinto.
+  // Si la diapositiva y la siguiente no caben juntas, se oculta la siguiente (la letra no se achica).
+  const NEXT_SCALE = 0.5;
+  function fitAll() {
+    if (mainEl) fitLyric(mainEl);
+    if (nextEl) {
+      fitLyric(nextEl);
+      const h = nextEl.offsetHeight;
+      nextEl.style.transform = `scale(${NEXT_SCALE})`;
+      nextEl.style.marginBottom = -h * (1 - NEXT_SCALE) + 'px';
+      const gap = innerHeight * 0.035;
+      nextEl.classList.toggle('crowded', !!mainEl && mainEl.offsetHeight + gap + h * NEXT_SCALE > innerHeight * 0.92);
+    }
+    centerMain();
+  }
+  // La letra actual queda siempre al centro de la pantalla (vertical y horizontal): lo que va
+  // debajo (aviso «Sigue», letra que sigue) se compensa con el mismo espacio arriba.
+  function centerMain() {
+    if (!mainEl || lyrStyle.pos === 'top' || lyrStyle.pos === 'bottom') { stack.style.paddingTop = ''; return; }
+    const sg = mainEl.querySelector('.lyr-sigue:not(.out)');
+    const sgH = sg ? sg.offsetHeight + parseFloat(getComputedStyle(sg).marginTop || 0) : 0;
+    const nx = nextEl && !nextEl.classList.contains('crowded') ? nextEl.offsetHeight * NEXT_SCALE + parseFloat(getComputedStyle(nextEl).marginTop || 0) : 0;
+    const below = Math.max(0, sgH + nx);
+    // Si no cabe compensar, se compensa lo que se pueda (sin salirse de la pantalla).
+    const room = Math.max(0, innerHeight * 0.96 - (mainEl.offsetHeight + nx));
+    stack.style.paddingTop = Math.min(below, room) + 'px';
+  }
+  function makeLyr(text, cls) {
+    const el = document.createElement('div');
+    el.className = 'lyr ' + cls;
+    el.textContent = text;
+    stack.appendChild(el);
+    return el;
+  }
+  // Saca un elemento del flujo (en su sitio actual) para animar su salida sin mover a los demás.
+  function leave(el, how) {
+    const r = el.getBoundingClientRect();
+    const sr = stack.getBoundingClientRect();
+    Object.assign(el.style, { position: 'absolute', left: r.left - sr.left + 'px', top: r.top - sr.top + 'px', width: r.width + 'px', margin: 0 });
+    requestAnimationFrame(() => el.classList.add(how));
+    setTimeout(() => el.remove(), Math.round(700 * animK));
+  }
+  function enter(el) {
+    if (!el) return;
+    el.classList.add('enter');
+    void el.offsetWidth;
+    el.classList.remove('enter');
+  }
+  // Cita de un versículo («Juan 3:16 · RV1909»), más pequeña, debajo del texto actual.
+  let curRef = '';
+  function setRef(el, ref) {
+    if (!el) return;
+    const old = el.querySelector('.lyr-ref');
+    if (old) old.remove();
+    if (!ref) return;
+    const r = document.createElement('span');
+    r.className = 'lyr-ref';
+    r.textContent = ref;
+    el.appendChild(r);
+  }
+  // Aviso «Sigue» (retorno): solo si esta salida lo tiene encendido (Letras › Aviso «Sigue») y la
+  // diapositiva en pantalla es la última de su parte. Devuelve { label, text } o null.
+  // Qué salida soy para los ajustes por pantalla: las vistas de la tablet y del estudio cuentan
+  // como la Tablet (salida 0).
+  function outSlot(s) {
+    const i = slotIndexFor(s, OUT);
+    if (i >= 0) return i;
+    return COMP_PREVIEW || followsMain(s, OUT) ? 0 : -1;
+  }
+  // ¿Esta pantalla lleva el aviso «Sigue»? Las vistas del Estudio en la app (Preview y En vivo)
+  // lo llevan si alguna salida que recibe el Estudio lo tiene encendido: así se ven igual que ellas.
+  function sigueEnabled(s) {
+    const i = outSlot(s);
+    const studioView = COMP_PREVIEW || (i === 0 && slotIndexFor(s, OUT) < 0);
+    if (!studioView) return i >= 0 && !!(slotsOf(s)[i] || {}).sigue;
+    return slotsOf(s).some((x, j) => {
+      if (j === 0 || !x || !x.sigue) return false;
+      const L = linkedTo(s, j);
+      return (L != null ? slotsOf(s)[L] || {} : x).source === 'estudio';
+    });
+  }
+  function sigueFor(s) {
+    if (MUESTRA || !sigueEnabled(s)) return null;
+    const m = (s && s.screen) || {};
+    const np = m.songId && m.songId !== 'biblia' && m.text ? m.nextPart : null;
+    if (!np || np.end) return null;
+    return { label: np.label, text: np.text || np.first || '', color: np.color || '' };
+  }
+  // Renglón «SIGUE CORO  Letra del coro…» debajo de la letra (no la tapa: va dentro de su caja).
+  // labelOnly: cuando la letra que sigue ya se ve debajo, el aviso lleva solo «SIGUE CORO».
+  function sigueEl(sg, labelOnly) {
+    const d = document.createElement('span');
+    d.className = 'lyr-sigue';
+    const b = document.createElement('b');
+    b.textContent = 'Sigue ' + sg.label;
+    d.append(b);
+    if (!labelOnly) { const t = document.createElement('span'); t.textContent = sg.text; d.append(t); }
+    return d;
+  }
+  // Tamaño y color elegidos en Letras › Aviso «Sigue». El color va solo en «SIGUE CORO»;
+  // la letra de al lado queda blanca.
+  function styleSigue(d, st) {
+    d.style.fontSize = (st.size / 100) + 'em';
+    d.querySelector('b').style.color = st.color;
+  }
+  // Solo se toca el aviso de la letra actual: la que se va se lleva el suyo en su animación.
+  // Si cambia solo el tamaño o el color, se ajusta sin volver a animar.
+  function setSigue(sg, st) {
+    if (!mainEl) return;
+    // Si abajo ya se ve la letra que sigue, el aviso no la repite.
+    const labelOnly = !!nextEl;
+    const key = sg ? sg.label + '\n' + sg.text + '\n' + labelOnly : '';
+    const cur = mainEl.querySelector('.lyr-sigue:not(.out)');
+    const curKey = cur ? cur.dataset.key : '';
+    if (key === curKey) {
+      if (cur && cur.dataset.st !== st.size + st.color) { styleSigue(cur, st); cur.dataset.st = st.size + st.color; fitAll(); }
+      return;
+    }
+    // Se va (sin otro que lo reemplace): se desvanece y luego la letra recupera su espacio.
+    if (cur && !sg) {
+      cur.classList.add('out');
+      setTimeout(() => { if (cur.isConnected) { cur.remove(); fitAll(); } }, 280);
+      return;
+    }
+    if (cur) cur.remove();
+    const d = sigueEl(sg, labelOnly);
+    d.dataset.key = key;
+    styleSigue(d, st);
+    d.dataset.st = st.size + st.color;
+    mainEl.appendChild(d);
+    fitAll();
+  }
+  function showLyric(text, next, ref) {
+    next = text && lyrStyle.next ? next || '' : '';
+    ref = text ? ref || '' : '';
+    if (text === curText && next === curNext && ref === curRef) return;
+    if (text === curText && next === curNext) { setRef(mainEl, ref); curRef = ref; fitAll(); return; }
+    checkPaint(performance.now());
+    // Solo cambió la de abajo (se activó/quitó «Letra que sigue» o cambió el orden): la actual se
+    // queda quieta, sin parpadear; solo la siguiente aparece o se va.
+    if (text && text === curText && mainEl) {
+      if (nextEl) leave(nextEl, 'fade');
+      nextEl = next ? makeLyr(next, 'next') : null;
+      setRef(mainEl, ref);
+      fitAll();
+      enter(nextEl);
+      curNext = next;
+      curRef = ref;
+      return;
+    }
+    const advance = !!text && !!mainEl && !!nextEl && text === curNext;
+    if (advance) {
+      const first = nextEl.getBoundingClientRect();
+      leave(mainEl, 'up');
+      mainEl = nextEl;
+      mainEl.classList.remove('next', 'crowded');
+      mainEl.classList.add('main');
+      mainEl.style.transition = 'none';
+      mainEl.style.transform = '';
+      mainEl.style.marginBottom = '';
+      setRef(mainEl, ref);
+      nextEl = next ? makeLyr(next, 'next') : null;
+      fitAll();
+      // FLIP: la que era siguiente parte de su sitio y tamaño reducido y se anima al nuevo.
+      const last = mainEl.getBoundingClientRect();
+      const scale = first.height / Math.max(1, last.height);
+      mainEl.style.transform = `translate(${first.left + first.width / 2 - (last.left + last.width / 2)}px, ${first.top - last.top}px) scale(${scale})`;
+      mainEl.style.opacity = '.45';
+      void mainEl.offsetWidth;
+      mainEl.style.transition = '';
+      mainEl.style.transform = '';
+      mainEl.style.opacity = '';
+      enter(nextEl);
+    } else {
+      if (mainEl) leave(mainEl, 'fade');
+      if (nextEl) leave(nextEl, 'fade');
+      mainEl = text ? makeLyr(text, 'main') : null;
+      setRef(mainEl, ref);
+      nextEl = text && next ? makeLyr(next, 'next') : null;
+      fitAll();
+      enter(mainEl);
+      enter(nextEl);
+    }
+    curText = text;
+    curNext = next;
+    curRef = ref;
+  }
+  addEventListener('resize', fitAll);
+
+  Timer.onChange((s) => {
+    if (s.status !== lastStatus) {
+      if (s.status === 'running' && lastStatus !== 'paused') {
+        // El navegador solo permite pantalla completa tras un clic reciente en esta página.
+        if (!PREVIEW && !WINDOWED) enterFullscreen();
+        if (lastStatus !== null) play(body, 'start', 1000);
+      }
+      if (!PREVIEW) keepAwake(s.status === 'running' || s.status === 'paused');
+      lastStatus = s.status;
+    }
+
+    const msg = s.message || '';
+    if (msg !== lastMsg) {
+      $('msg').textContent = msg;
+      body.classList.toggle('has-msg', !!msg);
+      if (msg) play($('msg'), 'in', 800);
+      lastMsg = msg;
+    }
+
+    const scr = view(s);
+    const mode = screenMode(s);
+    body.classList.toggle('mode-timer', mode === 'timer');
+    body.classList.toggle('mode-lyrics', mode === 'lyrics');
+    body.classList.toggle('mode-black', mode === 'black');
+    body.classList.toggle('mode-media', mode === 'media');
+    body.classList.toggle('mode-empty', mode === 'empty');
+    body.classList.toggle('mode-comp', mode === 'comp');
+    body.classList.toggle('mode-nombres', mode === 'nombres');
+    renderNames(mode === 'nombres' ? s.nombres || {} : null);
+    // Una salida HDMI sin nada que mostrar se oculta: la pantalla vuelve a lo que había antes
+    // (el escritorio de Windows), como si la app no estuviera abierta. Negro solo si se elige «Negro».
+    if (SALIDA && BRIDGE && BRIDGE.setOutputVisible) {
+      // La salida del ATEM nunca se oculta: sin señal le manda negro (no el escritorio).
+      const visible = mode !== 'empty' || !!msg || slotIndexFor(s, OUT) === ATEM_SLOT;
+      if (visible !== outVisible) { outVisible = visible; BRIDGE.setOutputVisible(visible); }
+    }
+    // PowerPoint en la misma TV: si esta salida pone algo nuevo (versículo, letra, escena,
+    // archivo…), MeDios va delante; si se queda sin nada, vuelve a verse la presentación.
+    if (SALIDA && BRIDGE && BRIDGE.outputActivity) {
+      // (Una salida «Sin señal» no muestra el versículo aunque haya uno: no va delante.)
+      const has = mode !== 'empty' && !!(scr.text || (mode === 'media' && scr.media) || mode === 'comp' || mode === 'nombres' || mode === 'timer');
+      // Solo el «Quitar» de la Biblia devuelve la TV a la presentación (marca «soltar»). Quitar la
+      // letra de un canto (Esc en Letras) deja la salida con su fondo, como siempre.
+      const soltar = (s.screen && s.screen.soltar) || 0;
+      const sig = JSON.stringify([mode, scr.text || '', scr.ref || '', scr.media ? scr.media.id + ':' + (scr.media.take || '') : '', scr.comp ? scr.comp.at || '' : '', soltar]);
+      if (lastActSig !== null && sig !== lastActSig) {
+        if (has) BRIDGE.outputActivity(true);
+        else if (soltar) BRIDGE.outputActivity(false);
+      }
+      lastActSig = sig;
+    }
+    renderBackground(scr.background || null);
+    applyLayout(s, scr, mode);
+    // Fondo claro elegido para el versículo (p. ej. blanco): la letra pasa a oscura para leerse.
+    const bibBg = mode === 'lyrics' && scr.songId === 'biblia' && s.bible && bgKeyOf(s, scr) === s.bible.bg ? s.bible.bg : '';
+    const claro = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.62; };
+    const bibC = bibBg && claro(bibBg) ? '#111111' : '';
+    if ($('lyrics').dataset.c !== bibC) { $('lyrics').dataset.c = bibC; $('lyrics').style.color = bibC; }
+    showLyric(mode === 'lyrics' ? scr.text || '' : '', scr.next, scr.ref);
+    const reserveNow = mode === 'lyrics' && sigueEnabled(s);
+    if (reserveNow !== sigueReserve) { sigueReserve = reserveNow; fitAll(); }
+    setSigue(mode === 'lyrics' ? sigueFor(s) : null, sigueStyle(s));
+    renderMedia(scr, mode);
+    renderAnot(mode === 'media' ? scr.media : null);
+
+    const lan = Timer.urls.filter((u) => u !== location.origin);
+    const local = /^(localhost|127\.)/.test(location.hostname);
+    $('controlUrl').innerHTML = lan.length || !local
+      ? 'Control: <b>' + (lan[0] || location.origin) + '/control</b>'
+      : 'Control: <b>http://IP-de-este-equipo:' + (location.port || 80) + '/control</b> (la IP está en Ajustes › Wi-Fi)';
+  });
+
+  // ---- Escena «Nombres» ----
+  // Los nombres nuevos entran uno por uno; los que ya estaban no se mueven. Si no caben, la lista
+  // sube como créditos de película (repetida, para que el ciclo no tenga cortes).
+  let namesSig = '';
+  function renderNames(d) {
+    if (!d) { namesSig = ''; return; }
+    const list = (Array.isArray(d.list) ? d.list : []).filter(Boolean);
+    const title = d.title || 'Gracias por acompañarnos';
+    const sig = title + '\n' + list.join('\n') + '|' + innerWidth + 'x' + innerHeight;
+    if (sig === namesSig) return;
+    namesSig = sig;
+    const box = $('names');
+    box.querySelector('.nm-title').textContent = title;
+    const view = box.querySelector('.nm-view');
+    const ul = box.querySelector('.nm-list');
+    const had = new Set([...ul.querySelectorAll('span:not(.dup)')].map((x) => x.textContent));
+    // Tamaño de letra según cuántos son.
+    const n = list.length;
+    const fs = n <= 8 ? 5.6 : n <= 16 ? 4.6 : n <= 30 ? 3.8 : n <= 60 ? 3.2 : 2.8;
+    ul.style.setProperty('--nmfs', fs + 'vh');
+    let fresh = 0;
+    ul.innerHTML = '';
+    for (const name of list) {
+      const sp = document.createElement('span');
+      sp.textContent = name;
+      if (!had.has(name)) { sp.className = 'in'; sp.style.setProperty('--d', fresh++); }
+      ul.appendChild(sp);
+    }
+    // ¿Caben? Si no, créditos: se duplica la lista y sube su propio alto, sin parar.
+    view.classList.remove('scroll');
+    ul.style.removeProperty('--nmh');
+    // Se compara con el alto máximo de la lista (76 % de la pantalla), no con su caja (que crece).
+    if (n && innerHeight > 0 && ul.scrollHeight > innerHeight * 0.76) {
+      const h = ul.scrollHeight;
+      list.forEach((name) => { const sp = document.createElement('span'); sp.className = 'dup'; sp.textContent = name; ul.appendChild(sp); });
+      const gap = parseFloat(getComputedStyle(ul).rowGap) || 0;
+      ul.style.setProperty('--nmh', `-${h + gap}px`);
+      ul.style.setProperty('--nmdur', Math.max(15, Math.round(h / 40)) + 's');
+      view.classList.add('scroll');
+    }
+  }
+
+  // Si la ventana cambia de tamaño (o la vista estaba oculta y aparece), se vuelve a acomodar.
+  addEventListener('resize', () => { if (body.classList.contains('mode-nombres')) { namesSig = ''; renderNames(Timer.state.nombres || {}); } });
+
+  // ---- Composición por capas ----
+  // scr.comp = { layers: [{ id, kind, x, y, w, h (en % de la pantalla), hidden, ... }], trans }
+  // kind: 'timer' | 'lyrics' (la letra o versículo en pantalla) | 'fondo' (bg) | 'file' (media) |
+  //       'camera' (deviceId) | 'msg' (text) | 'black'.
+  let compSig = '';
+  let compSet = null;
+  let compDrawAt = 0;
+  const compBox = (l) => ({ left: (+l.x || 0) + '%', top: (+l.y || 0) + '%', width: (+l.w || 100) + '%', height: (+l.h || 100) + '%' });
+  // Tamaño de letra que llena la caja sin salirse (búsqueda binaria: pocas mediciones).
+  function fitText(el, box) {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) { el._fw = el._fh = 0; return; } // oculta: se mide al volver a verse
+    let lo = 6, hi = Math.max(8, H * 0.9);
+    // Texto de una línea (reloj): no debe pasar el ancho. Texto de varias líneas (letra, mensaje):
+    // ocupa su ancho y se parte en renglones; no cabe si una palabra se sale o si pasa del alto.
+    const wraps = getComputedStyle(el).whiteSpace !== 'nowrap';
+    // La letra se mide sola (sin el aviso ni la letra que sigue), dentro del alto que les deja.
+    const extras = el.querySelectorAll('.c-extra');
+    extras.forEach((x) => { x.style.display = 'none'; });
+    // _extraEm: alto que ocupan el aviso y la letra que sigue, en «em» de la letra (crece con ella).
+    const extraEm = el._extraEm || 0;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      el.style.fontSize = mid + 'px';
+      const wide = wraps ? el.scrollWidth <= el.clientWidth + 1 : el.scrollWidth <= W * 0.96;
+      // _minLines: la letra se mide como si tuviera al menos 2 renglones, así una diapositiva de
+      // un renglón no sale enorme junto a las de dos (el tamaño no brinca entre diapositivas).
+      const textH = Math.max(el.scrollHeight, (el._minLines || 0) * mid * 1.2);
+      if (wide && textH + extraEm * mid <= H * 0.92) lo = mid; else hi = mid;
+    }
+    el.style.fontSize = lo + 'px';
+    extras.forEach((x) => { x.style.display = ''; });
+    // Revisión final con todo visible: si algo se sale de la caja (arriba o abajo), se achica
+    // hasta que quepa. Así nunca queda una palabra cortada.
+    let fs = lo;
+    const fitsAll = () => el.scrollHeight <= H * 0.96 && (wraps ? el.scrollWidth <= el.clientWidth + 1 : el.scrollWidth <= W * 0.98);
+    for (let n = 0; n < 40 && fs > 6 && !fitsAll(); n++) { fs *= 0.95; el.style.fontSize = fs + 'px'; }
+    el._fw = W; el._fh = H;
+  }
+  // Si la capa cambió de tamaño (o se midió cuando la vista estaba oculta y medía 0), se vuelve
+  // a ajustar. Antes el texto se quedaba con el tamaño por defecto: diminuto en la salida.
+  // Letra del Estudio: la actual al centro, tan grande como quepa (con un poco de espacio abajo
+  // si el aviso o la letra que sigue están encendidos), medida como de al menos 2 renglones para
+  // que no brinque de tamaño. Lo de abajo va en el espacio libre y se achica si no cabe.
+  function fitCentered(t, box) {
+    const W = box.clientWidth, H = box.clientHeight;
+    // Oculta (p. ej. el Estudio mientras se cambia algo en Letras): no se puede medir. Se marca
+    // para medir al volver a verse; antes se quedaba con la letra diminuta.
+    if (!W || !H) { t._fw = t._fh = 0; return; }
+    const main = t.querySelector('.ct-main');
+    const below = t.querySelector('.ct-below');
+    if (!main) return;
+    const maxH = H * (t._extrasOn ? 0.5 : 0.92);
+    let lo = 6, hi = Math.max(8, H * 0.9);
+    for (let i = 0; i < 10; i++) {
+      const mid = (lo + hi) / 2;
+      main.style.fontSize = mid + 'px';
+      const h = Math.max(main.scrollHeight, 2 * mid * 1.2);
+      if (main.scrollWidth <= main.clientWidth + 1 && h <= maxH) lo = mid; else hi = mid;
+    }
+    main.style.fontSize = lo + 'px';
+    if (below) {
+      const top = (H + main.offsetHeight) / 2;
+      below.style.top = top + 'px';
+      below.style.fontSize = lo + 'px';
+      below.style.transform = '';
+      const n = below.querySelector('.c-next');
+      if (n) {
+        n.style.transform = ''; n.style.marginBottom = '';
+        const h = n.offsetHeight;
+        n.style.transform = `scale(${NEXT_SCALE})`;
+        n.style.marginBottom = -h * (1 - NEXT_SCALE) + 'px';
+      }
+      const free = Math.max(0, H * 0.98 - top);
+      const need = below.offsetHeight;
+      if (need > free) below.style.transform = `scale(${Math.max(0.12, free / need)})`;
+    }
+    t._fw = W; t._fh = H;
+  }
+  function refitComp(set) {
+    set.querySelectorAll('.cl .ct:not(.ct-out)').forEach((t) => {
+      const b = t.parentNode;
+      if (b.clientWidth && b.clientHeight && (t._fw !== b.clientWidth || t._fh !== b.clientHeight)) (t._centered ? fitCentered : fitText)(t, b);
+    });
+    set.querySelectorAll('iframe.full').forEach((f) => {
+      const W = f.parentNode.clientWidth, H = f.parentNode.clientHeight;
+      if (!W || !H || (f._fw === W && f._fh === H)) return;
+      f._fw = W; f._fh = H;
+      const k = Math.min(W / 1920, H / 1080);
+      f.style.transform = `translate(${(W - 1920 * k) / 2}px, ${(H - 1080 * k) / 2}px) scale(${k})`;
+    });
+  }
+  function stopStreams(set) {
+    if (!set) return;
+    set.querySelectorAll('video').forEach((v) => { if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop()); });
+  }
+  function buildComp(layers, s) {
+    const set = document.createElement('div');
+    set.className = 'cset';
+    for (const l of layers) {
+      if (l.hidden) continue;
+      const el = document.createElement('div');
+      el.className = 'cl t-' + l.kind + (l.fit === 'contain' ? ' contain' : '');
+      Object.assign(el.style, compBox(l));
+      el.dataset.kind = l.kind;
+      if (l.kind === 'black') el.style.background = '#000';
+      else if (l.kind === 'timerfull') {
+        // El temporizador completo (color de la fase, fondo y dígitos), escalado a la capa.
+        const f = document.createElement('iframe');
+        f.className = 'full';
+        f.src = '/pantalla?preview&incrustado&out=timer';
+        f.tabIndex = -1;
+        el.appendChild(f);
+      }
+      else if (l.kind === 'fondo') {
+        const key = l.bg || 'motion:0';
+        const mi = motionIndex(key);
+        const ub = userBgOf(s, key);
+        if (mi >= 0) { const cv = document.createElement('canvas'); cv.dataset.motion = mi; el.appendChild(cv); }
+        else if (ub) {
+          const m = document.createElement(ub.kind === 'video' ? 'video' : 'img');
+          if (ub.kind === 'video') Object.assign(m, { muted: true, loop: true, autoplay: true, playsInline: true });
+          m.src = '/media/' + ub.file;
+          el.appendChild(m);
+          if (m.play) m.play().catch(() => {});
+        } else { const b = lyricBackground(key, s); el.style.background = `radial-gradient(circle at 30% 30%, ${b.tint1}, transparent 60%), radial-gradient(circle at 75% 75%, ${b.tint2}, transparent 55%), ${b.color}`; }
+      } else if (l.kind === 'file' && l.media && l.media.url) {
+        if (l.media.kind === 'video') {
+          const v = document.createElement('video');
+          Object.assign(v, { src: l.media.url, muted: true, loop: true, autoplay: true, playsInline: true });
+          el.appendChild(v);
+          v.play().catch(() => {});
+        } else { const img = document.createElement('img'); img.src = l.media.url; el.appendChild(img); }
+      } else if (l.kind === 'camera' && l.deviceId) {
+        if (REMOTE_VIEW) { const img = document.createElement('img'); img.src = '/cam.mjpg?t=' + (l.take || 0); el.appendChild(img); }
+        else {
+          const v = document.createElement('video');
+          Object.assign(v, { muted: true, autoplay: true, playsInline: true });
+          el.appendChild(v);
+          liveStream(l).then((st) => { if (v.isConnected) v.srcObject = st; else st.getTracks().forEach((t) => t.stop()); }).catch(() => {});
+        }
+      } else if (l.kind === 'timer' || l.kind === 'lyrics' || l.kind === 'msg') {
+        const t = document.createElement('div');
+        t.className = 'ct';
+        if (l.kind === 'msg') t.textContent = l.text || '';
+        if (/^#[0-9a-f]{6}$/i.test(l.color || '')) { t.style.color = l.color; t.dataset.propio = '1'; }
+        if (l.outline) el.classList.add('outline');
+        if (l.boxed) el.classList.add('boxed');
+        el.appendChild(t);
+      }
+      set.appendChild(el);
+    }
+    return set;
+  }
+  // Mismos tiempos que la letra de «Letra con fondo» (.lyr). En equipos lentos, sin desenfoque.
+  const CT_TRANS = 'opacity .55s var(--ease), transform .6s var(--ease), filter .5s var(--ease)';
+  const CT_NEXT_SCALE = 0.5; // tamaño de la letra que sigue (.c-next) respecto a la actual
+  function renderComp(scr, s, c) {
+    const box = $('comp');
+    const layers = scr && scr.comp && Array.isArray(scr.comp.layers) ? scr.comp.layers : [];
+    // Lo que cambia la estructura (no el texto del reloj o la letra, que se actualiza abajo).
+    const sig = scr ? JSON.stringify(layers) + '|' + innerWidth + 'x' + innerHeight : '';
+    if (sig !== compSig) {
+      const first = !compSig;
+      compSig = sig;
+      const old = compSet;
+      compSet = scr ? buildComp(layers, s) : null;
+      const fade = !!old && !!compSet && !COMP_PREVIEW && scr.comp.trans !== 'corte' && !first;
+      if (compSet) {
+        if (fade) compSet.style.opacity = '0';
+        box.appendChild(compSet);
+        compSet.querySelectorAll('[data-kind=msg] .ct').forEach((t) => fitText(t, t.parentNode));
+        // Temporizador completo: la vista 1920×1080 se escala y centra en su capa.
+        refitComp(compSet);
+        if (fade) requestAnimationFrame(() => requestAnimationFrame(() => { compSet.style.opacity = '1'; }));
+      }
+      if (old) {
+        if (fade) setTimeout(() => { stopStreams(old); old.remove(); }, 600);
+        else { stopStreams(old); old.remove(); }
+      }
+      compSet && (compSet._lyr = null);
+    }
+    if (!compSet) return;
+    // Reloj y letra: se actualizan sin rearmar las capas.
+    const time = c ? c.text : '00:00:00';
+    // Los números van del color de la fase en que va (verde, naranja, rojo); detenido, en blanco.
+    // Si en la capa se eligió un color propio, se respeta ese.
+    const faseCol = c && s.status !== 'idle' && PHASES[c.phase] ? PHASES[c.phase].color : '';
+    compSet.querySelectorAll('[data-kind=timer] .ct').forEach((t) => {
+      if (t.textContent !== time) { const resize = t.textContent.length !== time.length; t.textContent = time; if (resize || !t.style.fontSize) fitText(t, t.parentNode); }
+      if (!t.dataset.propio && t._fase !== faseCol) { t._fase = faseCol; t.style.color = faseCol; }
+    });
+    // Capa «Letra» del Estudio. La letra actual va al centro de la caja (vertical y horizontal);
+    // debajo, en el espacio libre, el aviso «Sigue» y la letra que sigue (como en «Letra con
+    // fondo»: los mismos renglones, a la mitad y tenue). Lo de abajo se achica si no cabe.
+    const sg = sigueFor(s);
+    const sgSt = sigueStyle(s);
+    const nextOn = estudioShowsNext(s);
+    const nx = nextOn && scr.text && scr.next ? scr.next : '';
+    // Con aviso o letra que sigue encendidos, la letra deja un poco de espacio abajo (siempre el
+    // mismo, salgan o no en esta diapositiva): así no cambia de tamaño entre diapositivas.
+    const extrasOn = nextOn || sigueEnabled(s);
+    const lyr = (scr.text || '') + '|' + (scr.ref || '') + '|' + (sg ? JSON.stringify(sg) + sgSt.size + sgSt.color : '') + '|' + nx + '|' + extrasOn;
+    if (compSet._lyr !== lyr) {
+      compSet._lyr = lyr;
+      compSet.querySelectorAll('[data-kind=lyrics]').forEach((cl) => {
+        let t = cl.querySelector('.ct:not(.ct-out)');
+        if (!t) return;
+        // Cambió la diapositiva: la misma animación que «Letra con fondo».
+        // · Si se veía la letra que sigue y es la nueva: la actual sube y se desvanece (con
+        //   desenfoque) y la pequeña de abajo crece y sube a su lugar (FLIP).
+        // · Si no: la actual se desvanece en su sitio y la nueva entra desde abajo.
+        // Si solo cambió el aviso o la letra que sigue, la letra no se mueve.
+        const oldText = t._text || '';
+        const newText = scr.text || '';
+        let anim = null;
+        if (oldText && newText !== oldText) {
+          const out = t;
+          const prevNext = out.querySelector('.c-next');
+          const advance = !!newText && !!prevNext && out._nextRaw === newText;
+          const first = advance ? prevNext.getBoundingClientRect() : null;
+          out.classList.add('ct-out');
+          if (advance) prevNext.style.visibility = 'hidden';
+          void out.offsetWidth;
+          out.style.transition = CT_TRANS;
+          out.style.opacity = '0';
+          out.style.filter = advance ? 'blur(6px)' : 'blur(8px)';
+          if (advance) out.style.transform = 'translateY(-8%) scale(.92)';
+          setTimeout(() => out.remove(), 650);
+          t = document.createElement('div');
+          t.className = 'ct';
+          t.style.color = out.style.color;
+          t._sg = out._sg; t._nx = out._nx;
+          cl.appendChild(t);
+          anim = { advance, first };
+        }
+        t._text = newText;
+        t._nextRaw = scr.next || '';
+        t._centered = true;
+        t._extrasOn = extrasOn;
+        t.textContent = '';
+        const main = document.createElement('span');
+        main.className = 'ct-main';
+        main.textContent = newText;
+        if (scr.ref && scr.text) { const r = document.createElement('small'); r.textContent = scr.ref; main.appendChild(r); }
+        t.appendChild(main);
+        const below = document.createElement('div');
+        below.className = 'ct-below';
+        if (sg && scr.text) {
+          const d = sigueEl(sg, !!nx);
+          styleSigue(d, sgSt);
+          // Solo se anima cuando aparece o cambia el aviso, no al cambiar tamaño o color.
+          if (t._sg === sg.label + sg.text) d.style.animation = 'none';
+          below.appendChild(d);
+        }
+        t._sg = sg && scr.text ? sg.label + sg.text : '';
+        if (nx) {
+          const n = document.createElement('div');
+          n.className = 'c-next';
+          n.textContent = nx;
+          if (t._nx === nx) n.style.animation = 'none';
+          below.appendChild(n);
+        }
+        t._nx = nx;
+        t.appendChild(below);
+        fitCentered(t, cl);
+        if (anim) {
+          t.style.transformOrigin = '50% 0';
+          if (anim.advance) {
+            // FLIP: parte del sitio y tamaño de la pequeña de abajo y se anima al nuevo.
+            const last = main.getBoundingClientRect();
+            const f = anim.first;
+            const k = f.height / Math.max(1, last.height);
+            t.style.transformOrigin = `50% ${last.top - t.getBoundingClientRect().top}px`;
+            t.style.transform = `translate(${f.left + f.width / 2 - (last.left + last.width / 2)}px, ${f.top - last.top}px) scale(${k})`;
+            t.style.opacity = '.45';
+          } else {
+            t.style.transform = 'translateY(5vh)';
+            t.style.filter = 'blur(6px)';
+            t.style.opacity = '0';
+          }
+          void t.offsetWidth;
+          t.style.transition = CT_TRANS;
+          t.style.transform = '';
+          t.style.filter = '';
+          t.style.opacity = '';
+        }
+      });
+    }
+    refitComp(compSet);
+    // Fondos animados de las capas.
+    const now = performance.now();
+    if (now - compDrawAt < (PREVIEW ? 66 : LITE ? 50 : 33)) return;
+    compDrawAt = now;
+    compSet.querySelectorAll('canvas[data-motion]').forEach((cv) => {
+      const r = cv.parentNode;
+      const w = Math.max(64, Math.min(PREVIEW ? 480 : LITE ? 640 : 1280, Math.round(r.clientWidth / 1.5)));
+      const h = Math.max(36, Math.round((w * r.clientHeight) / Math.max(1, r.clientWidth)));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._ctx = cv.getContext('2d'); }
+      drawMotion(cv._ctx || (cv._ctx = cv.getContext('2d')), w, h, motionBg(s, Number(cv.dataset.motion)), Timer.now() / 1000);
+    });
+  }
+
+  // Animaciones elegidas en la vista Editor: entrada de la letra, su velocidad y el cambio de fondo.
+  let animK = 1;
+  let animSig = '';
+  Timer.onChange((s) => {
+    const a = s.animacion && typeof s.animacion === 'object' ? s.animacion : {};
+    const sig = JSON.stringify(a);
+    if (sig === animSig) return;
+    animSig = sig;
+    const letra = a.letra || {};
+    const estilo = ['fundido', 'deslizar', 'zoom', 'desenfoque'].includes(letra.estilo) ? letra.estilo : '';
+    ['la-fundido', 'la-deslizar', 'la-zoom', 'la-desenfoque'].forEach((c) => body.classList.toggle(c, c === 'la-' + estilo));
+    const vel = Math.max(50, Math.min(200, Number(letra.vel) || 100));
+    animK = 100 / vel;
+    document.documentElement.style.setProperty('--lk', animK.toFixed(3));
+    const fondo = a.fondo || {};
+    const dur = Math.max(5, Math.min(40, Number(fondo.dur) || 18));
+    MOTION_FADE = dur * 100;
+    BG_BLUR = fondo.blur !== false;
+    document.documentElement.style.setProperty('--bg-dur', (dur / 10).toFixed(1) + 's');
+  });
+
+  // Logo de la iglesia en la pantalla de espera.
+  let logoFile = null;
+  Timer.onChange((s) => {
+    const f = s.logo && s.logo.file ? s.logo.file : '';
+    if (f === logoFile) return;
+    logoFile = f;
+    $('idleLogo').hidden = !f;
+    if (f) $('idleLogo').src = '/media/' + f; else $('idleLogo').removeAttribute('src');
+  });
+
+  // Fondo propio: el nuevo aparece sobre el anterior y el anterior se va al terminar el fundido.
+  let userBgKey = '';
+  let userBgEl = null;
+  function renderUserBg(item) {
+    const key = item ? item.id + ':' + item.file : '';
+    if (key === userBgKey) return;
+    userBgKey = key;
+    body.classList.toggle('userbg-on', !!item);
+    if (userBgEl) {
+      const old = userBgEl;
+      old.classList.remove('on');
+      setTimeout(() => { if (old.tagName === 'VIDEO') { old.pause(); old.removeAttribute('src'); old.load(); } old.remove(); }, MOTION_FADE + 100);
+    }
+    userBgEl = null;
+    if (!item) return;
+    const el = document.createElement(item.kind === 'video' ? 'video' : 'img');
+    if (el.tagName === 'VIDEO') {
+      Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto' });
+      el.addEventListener('loadeddata', () => { el.classList.add('on'); el.play().catch(() => {}); }, { once: true });
+    } else {
+      el.decoding = 'async';
+      el.addEventListener('load', () => el.classList.add('on'), { once: true });
+    }
+    el.src = '/media/' + item.file;
+    $('userBg').appendChild(el);
+    userBgEl = el;
+  }
+
+  function frame() {
+    // Vista previa que no se ve: no se dibuja nada; se revisa 4 veces por segundo si ya se ve.
+    if (previewHidden()) { setTimeout(() => requestAnimationFrame(frame), 250); return; }
+    const s = Timer.state;
+    const c = Timer.compute();
+    const idle = !c || s.status === 'idle';
+    body.classList.toggle('idle', idle);
+    body.classList.toggle('running', !idle && s.status === 'running' && !c.finished);
+    body.classList.toggle('paused', !idle && s.status === 'paused' && !c.finished);
+    body.classList.toggle('finished', !idle && c.finished);
+    body.classList.toggle('offline', !Timer.online);
+
+    // Fondo: color de la fase (temporizador), el fondo elegido (letras) o negro.
+    const mode = screenMode(s);
+    const phase = idle ? null : c.phase;
+    let lookKey, look;
+    if (mode === 'black' || mode === 'media' || mode === 'empty' || mode === 'comp') { lookKey = 'black'; look = BLACK_LOOK; }
+    else if (mode === 'lyrics' || mode === 'nombres') {
+      const bg = lyricBackground(bgKeyOf(s, view(s)), s);
+      lookKey = 'bg:' + bg.name + bg.color; look = bg;
+    } else { lookKey = 'phase:' + phase; look = idle ? IDLE_LOOK : PHASES[phase]; }
+    if (lookKey !== lastLook) {
+      if (mode === 'timer' && lastPhase !== null && phase !== null && phase > lastPhase && lastLook === 'phase:' + lastPhase) {
+        play($('glow'), 'on', 1400);
+        play(body, 'phase-bump', 900);
+      }
+      $('stage').style.setProperty('--c0', look.color);
+      $('stage').style.setProperty('--c1', look.tint1);
+      $('stage').style.setProperty('--c2', look.tint2);
+      lastLook = lookKey;
+    }
+    lastPhase = phase;
+
+    // Fondo animado: solo con letra y un fondo «motion» (ni sin fondo ni transparente).
+    const m = mode === 'lyrics' || mode === 'nombres' ? motionIndex(bgKeyOf(s, view(s))) : -1;
+    const motionOn = m >= 0 && !view(s).transparent;
+    body.classList.toggle('motion-on', motionOn);
+    if (motionOn) renderMotion(motionBg(s, m), 'motion:' + m);
+    else if (motionCur) { motionCur = null; motionOld = null; } // al volver, entra con el fundido normal
+    // Fondo propio (imagen o video subido).
+    const bk = mode === 'lyrics' || mode === 'nombres' ? bgKeyOf(s, view(s)) : '';
+    renderUserBg(bk && !view(s).transparent ? userBgOf(s, bk) : null);
+
+    renderComp(mode === 'comp' ? view(s) : null, s, c);
+    setTime(c ? c.text : '00:00:00', !idle);
+    $('progress').firstElementChild.style.width = c && c.total ? (c.elapsed / c.total) * 100 + '%' : '0%';
+    // Las vistas previas de la ventana principal son pequeñas: 15 veces por segundo basta.
+    if (PREVIEW) setTimeout(() => requestAnimationFrame(frame), 66); else requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Oculta el botón y el cursor si el ratón no se mueve.
+  let hideTimer;
+  function showUi() {
+    body.classList.remove('hide-ui');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => body.classList.add('hide-ui'), 2500);
+  }
+  // ---- Tablet / navegador por la red: pantalla completa y pantalla siempre encendida ----
+  // El navegador solo permite ambas cosas tras un toque, por eso se muestra un botón al abrir.
+  // NoSleep usa el bloqueo de suspensión del navegador si existe y, si no (páginas por la red sin
+  // https), un video mínimo en silencio que impide que la tablet apague la pantalla.
+  const noSleep = typeof NoSleep !== 'undefined' ? new NoSleep() : null;
+  let keepOn = false;
+  function stayAwake() {
+    keepOn = true;
+    if (noSleep && !noSleep.isEnabled) noSleep.enable().catch(() => {});
+  }
+  if (!PREVIEW && !BRIDGE && !ALPHA && !SENAL) {
+    $('wakeBtn').hidden = false;
+    $('wakeBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('wakeBtn').hidden = true;
+      stayAwake();
+      enterFullscreen();
+    });
+    // Al volver a la página (p. ej. tras apagar y encender la tablet), se reactiva.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && keepOn && noSleep) { noSleep.disable(); noSleep.enable().catch(() => {}); }
+    });
+  }
+
+  if (!PREVIEW) {
+    document.addEventListener('mousemove', showUi);
+    // En pantallas táctiles no hay ratón: tocar la pantalla muestra el botón de pantalla completa.
+    document.addEventListener('pointerdown', showUi);
+    showUi();
+
+    $('fs').addEventListener('click', () => { if (!BRIDGE) stayAwake(); toggleFullscreen(); });
+    document.addEventListener('dblclick', toggleFullscreen);
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(ev, () => {
+        $('fs').textContent = fsActive() ? 'Salir de pantalla completa' : 'Pantalla completa';
+        body.classList.toggle('is-fs', !!fsActive());
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      // En una salida HDMI, Esc la cierra (y deja de mandarse señal a esa pantalla).
+      if (e.key === 'Escape' && SALIDA && BRIDGE) { BRIDGE.closeSelf(); return; }
+      if ((e.key === 'f' || e.key === 'F') && !SALIDA) toggleFullscreen();
+      if (e.key === ' ') { e.preventDefault(); Timer.actions.toggle(); }
+    });
+  }
+</script>
+</body>
+</html>
