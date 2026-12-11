@@ -33,6 +33,64 @@ const LYRIC_DEFAULTS = [
   { bg: 'oscuro', pos: 'center', size: 100, width: 88, next: true },
   { bg: 'transparente', pos: 'bottom', size: 70, width: 90, next: false },
 ];
+// Ajustes generales de la letra de los cantos (Letras de cantos › ⚙ Ajustes). Valen para todos
+// los cantos y todas las salidas; la fuente elegida en «Aa» para un canto va por encima.
+const LETRA_AJUSTES = {
+  // General
+  lineas: 0,              // máximo de líneas por diapositiva (0 = como está escrita)
+  sinRepeticiones: false, // quita «//», «x2», «(bis)»… en las pantallas
+  mayusculas: false,      // toda la letra en mayúsculas en las pantallas
+  autocorregir: true,     // autocorrección al guardar un canto nuevo
+  seguir: true,           // al pasar de la última diapositiva sigue el canto siguiente
+  alElegir: 'esperar',    // (retirada)
+  alCambiar: 'mostrar',   // con → al pasar al canto siguiente: 'mostrar' su primera diapositiva | 'esperar' (sin letra)
+  sinLetra: 'fondo',      // sin letra en pantalla: 'fondo' | 'negro'
+  // Apariencia
+  fuente: '',             // tipografía predeterminada ('' = la de MeDios)
+  tamano: 100,            // % del tamaño de cada salida
+  grosor: 700,            // 400 | 600 | 700
+  interlineado: 122,      // % (1.22)
+  color: '#ffffff',
+  contorno: 'sombra',     // 'ninguno' | 'sombra' | 'fuerte' | 'contorno'
+  posicion: '',           // '' = la de cada salida | 'top' | 'center' | 'bottom'
+  franja: false,          // franja oscura de lado a lado detrás de la letra
+  oscurecer: 0,           // % de oscuridad sobre el fondo mientras hay letra (0-70)
+  desenfocar: false,      // desenfoca el fondo mientras hay letra
+  titulo: 'no',           // título y autor: 'no' | 'inicio' (primera diapositiva) | 'esquina'
+};
+function limpiarLetraAjustes(a) {
+  const d = LETRA_AJUSTES, o = { ...d, ...(a && typeof a === 'object' ? a : {}) };
+  const num = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
+  const uno = (v, lista, def) => (lista.includes(v) ? v : def);
+  return {
+    lineas: uno(num(o.lineas, 0, 6, 0), [0, 2, 3, 4], 0),
+    sinRepeticiones: false, mayusculas: false, /* opciones retiradas */ autocorregir: o.autocorregir !== false, seguir: o.seguir !== false,
+    alElegir: 'esperar', // (opción retirada)
+    alCambiar: uno(o.alCambiar, ['mostrar', 'esperar'], 'mostrar'), sinLetra: uno(o.sinLetra, ['fondo', 'negro'], d.sinLetra),
+    fuente: String(o.fuente || '').replace(/["<>]/g, '').slice(0, 80),
+    tamano: 100, /* ahora el tamaño va en cada salida */ grosor: uno(num(o.grosor, 400, 700, 700), [400, 500, 600, 700], 700),
+    interlineado: num(o.interlineado, 95, 170, 122),
+    color: /^#[0-9a-f]{6}$/i.test(o.color) ? o.color.toLowerCase() : d.color,
+    contorno: 'sombra', // (opción retirada)
+    posicion: '', // (ahora la posición va en cada salida)
+    franja: !!o.franja, oscurecer: num(o.oscurecer, 0, 70, 0), desenfocar: !!o.desenfocar,
+    titulo: 'no', // (opción retirada)
+  };
+}
+const letraAjustes = (s) => limpiarLetraAjustes(s && s.letraAjustes);
+// Texto de una diapositiva tal como sale a las pantallas: sin marcas de repetición y/o en mayúsculas.
+function letraEnPantalla(text, aj) {
+  let t = String(text || '');
+  if (aj.sinRepeticiones) {
+    t = t.split('\n').map((l) => l
+      .replace(/\(\s*(?:[x×]\s*\d+|\d+\s*[x×]|bis)\s*\)/gi, '')
+      .replace(/(^|\s)(?:[x×]\s?\d+|\d+\s?[x×]|bis)(?=\s|$|[.,;:!?])/gi, '$1')
+      .replace(/\/{2,}|\|{2,}/g, '')
+      .replace(/\s{2,}/g, ' ').trim()).filter(Boolean).join('\n').trim();
+  }
+  if (aj.mayusculas) t = t.toLocaleUpperCase('es');
+  return t;
+}
 // Fondo de letra: uno de BACKGROUNDS, un color sólido elegido («#rrggbb», sin degradado)
 // o uno de los fondos animados («motion:0» a «motion:2»).
 // ---- Atajos de teclado: todos en un solo lugar (se cambian en la vista Editor › Atajos) ----
@@ -1686,6 +1744,10 @@ const Timer = (() => {
       const m = {};
       for (const [k, v] of Object.entries(mapa && typeof mapa === 'object' ? mapa : {})) if (/^[\w-]{1,40}$/.test(k) && v) m[k] = String(v).slice(0, 80);
       save({ letraFuentes: m });
+    },
+    // Ajustes generales de la letra (Letras de cantos › ⚙): ver LETRA_AJUSTES.
+    setLetraAjustes(patch) {
+      save({ letraAjustes: limpiarLetraAjustes({ ...letraAjustes(state), ...(patch || {}) }) });
     },
     // Nombre propio de una fuente detectada (doble clic en su nombre). '' = el de siempre.
     setNombreFuente(key, nombre) {
