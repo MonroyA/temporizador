@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  15,
+    "n":  16,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "3714705feda493d0a82f6a29b005c9b745c91bd11f3e7e30e698555429543ac3"
+                         "sha256":  "a1e74c496219d1243e09e6e1499719d38c36f3e8baac1bc4a329fdf6c173f59a"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -40,11 +40,11 @@
                      },
                      {
                          "nombre":  "biblia.js",
-                         "sha256":  "ab9dec2a6b89bd4963c21b5b63352c982b2a7e7ff4c3c29f2f2994ce31750e71"
+                         "sha256":  "ce2a7316693e4ceb7bce7531b512480023732511faca85b17705ee7298ac4334"
                      },
                      {
                          "nombre":  "apuntes.js",
-                         "sha256":  "82614c38c8b63a9f075be950dc51347aa0399bae338b4ab34ade52d254e2eb92"
+                         "sha256":  "c1a0ffe41ec6bea8cc7234cc00fd3e64d167bff9b7e4751a7b9d49c36aabc1c1"
                      },
                      {
                          "nombre":  "apuntes-mega.js",
@@ -71,5 +71,5 @@
                          "sha256":  "801b9c602089a0f9182408fa4f59b15544283a9f7f0b6e8d7bf97c350bb6335d"
                      }
                  ],
-    "fecha":  "2026-12-14T16:13:28"
+    "fecha":  "2026-12-14T16:18:30"
 }
