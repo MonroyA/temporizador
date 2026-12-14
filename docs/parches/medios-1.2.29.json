@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  13,
+    "n":  14,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "f03bf6dbbd1e0926bc9909d22de89b38aae1c2c5e71ec37b9d852c74804ee5f2"
+                         "sha256":  "777c10342ef16b9a1c4cc1747065acd34c9747c224a879abc67ba7bfb55283ac"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -44,7 +44,7 @@
                      },
                      {
                          "nombre":  "apuntes.js",
-                         "sha256":  "89567e4b477beb3866e3ecf168aa14593a58aec0a6d96ee1de9fe01df115b5e3"
+                         "sha256":  "82614c38c8b63a9f075be950dc51347aa0399bae338b4ab34ade52d254e2eb92"
                      },
                      {
                          "nombre":  "apuntes-mega.js",
@@ -56,7 +56,7 @@
                      },
                      {
                          "nombre":  "apuntes-corrector.js",
-                         "sha256":  "726fed434e7581cba09b9c5316dc082aecb6d9542ef17172a3c7fce9d8560876"
+                         "sha256":  "e292678c4ad4010add317a8418cb3f2c31b3fe1b4d86a5f0f6c164d0abad34d5"
                      },
                      {
                          "nombre":  "ortografia.js",
@@ -71,5 +71,5 @@
                          "sha256":  "50e9d37dbe0e0359c659de781c86a371402e51d56f670c090254b88ab0beb026"
                      }
                  ],
-    "fecha":  "2026-12-13T23:56:38"
+    "fecha":  "2026-12-14T00:58:38"
 }
