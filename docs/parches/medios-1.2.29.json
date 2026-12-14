@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  11,
+    "n":  12,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "5570c154e2ed212e549c50fe412758a592715d9af60cd529eafb1ca44d0987f5"
+                         "sha256":  "089aa04ae4c1a3714692c90a288a5c0bfaf42a6d0e503c2d418102c87991f3f3"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -20,24 +20,40 @@
                      },
                      {
                          "nombre":  "tour.js",
-                         "sha256":  "6edd65f4b53adb7022f30ee383bc38000b4be6c34516d6c730ac9234e5e13d5e"
+                         "sha256":  "b7cb37475c1a36c9728611a98610353e36c8143e85fc6127bfe56d830b9f815c"
                      },
                      {
                          "nombre":  "presentar.js",
-                         "sha256":  "1f9bc3437ffb2fb4123ab782f0d732cfee53d3146d052ec7893036dc629eb548"
+                         "sha256":  "a57966c8e5402a1ed778e7c97d0381eae1f02b4ddb417c247e32fd2cb9d44784"
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "36d5519342c1001949376d73da5a89de023634b1889f2e27036aaf913fc8c4ee"
+                         "sha256":  "32e7e63afeaa9d114748da34201676b8ad5a1d36c814b2ccd1815d9cb7138c17"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "f9b137b1ee41fd79410e728a9e08da5e8d012128cf3e1fd670fa94d0e3b78226"
+                         "sha256":  "5c35ce34aa757d191150e0fc27cfb3a46d2c2b0836217cc3572b8c5831149b20"
                      },
                      {
                          "nombre":  "control.html",
                          "sha256":  "b67a05280228195e1a177e68f9250685e171f1c7afd3ea9f656e0585e93a8df1"
+                     },
+                     {
+                         "nombre":  "biblia.js",
+                         "sha256":  "ab9dec2a6b89bd4963c21b5b63352c982b2a7e7ff4c3c29f2f2994ce31750e71"
+                     },
+                     {
+                         "nombre":  "apuntes.js",
+                         "sha256":  "53464895261490408602029e6fd8bcfcfe441ee70f6c959231257589b0b7c931"
+                     },
+                     {
+                         "nombre":  "apuntes-mega.js",
+                         "sha256":  "13495585472a0eab5d8033e475fd56f340bba3170c8bf01d680320a855137dc8"
+                     },
+                     {
+                         "nombre":  "mega.js",
+                         "sha256":  "b69a9ff945cec8d7a156d0c31403b75c378eeee444d36f4da768b14e58c19fba"
                      }
                  ],
-    "fecha":  "2026-12-11T03:47:55"
+    "fecha":  "2026-12-13T23:41:20"
 }
