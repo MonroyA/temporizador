@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  12,
+    "n":  13,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "089aa04ae4c1a3714692c90a288a5c0bfaf42a6d0e503c2d418102c87991f3f3"
+                         "sha256":  "f03bf6dbbd1e0926bc9909d22de89b38aae1c2c5e71ec37b9d852c74804ee5f2"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -28,7 +28,7 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "32e7e63afeaa9d114748da34201676b8ad5a1d36c814b2ccd1815d9cb7138c17"
+                         "sha256":  "bf060af62d0df571b7bc5da17a30fd5e717a1a162c46c29a8104c684c6b7bcb5"
                      },
                      {
                          "nombre":  "pantalla.html",
@@ -44,7 +44,7 @@
                      },
                      {
                          "nombre":  "apuntes.js",
-                         "sha256":  "53464895261490408602029e6fd8bcfcfe441ee70f6c959231257589b0b7c931"
+                         "sha256":  "89567e4b477beb3866e3ecf168aa14593a58aec0a6d96ee1de9fe01df115b5e3"
                      },
                      {
                          "nombre":  "apuntes-mega.js",
@@ -53,7 +53,23 @@
                      {
                          "nombre":  "mega.js",
                          "sha256":  "b69a9ff945cec8d7a156d0c31403b75c378eeee444d36f4da768b14e58c19fba"
+                     },
+                     {
+                         "nombre":  "apuntes-corrector.js",
+                         "sha256":  "726fed434e7581cba09b9c5316dc082aecb6d9542ef17172a3c7fce9d8560876"
+                     },
+                     {
+                         "nombre":  "ortografia.js",
+                         "sha256":  "072fd4951796dc3c047a9c9c84f06725689cdd3f8e8364d8c6cf3584171794ed"
+                     },
+                     {
+                         "nombre":  "ortografia-dic.js",
+                         "sha256":  "1228daf631651263bb6f0f740d90ed1c15ab8c9ca98a88a38e5c9d08021e5e3d"
+                     },
+                     {
+                         "nombre":  "obs.js",
+                         "sha256":  "50e9d37dbe0e0359c659de781c86a371402e51d56f670c090254b88ab0beb026"
                      }
                  ],
-    "fecha":  "2026-12-13T23:41:20"
+    "fecha":  "2026-12-13T23:56:38"
 }
