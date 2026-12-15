@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  17,
+    "n":  18,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "b8d9a63306329f9b086c6031764396d21a741f9218cb46d41615a1bbfaabb739"
+                         "sha256":  "8e29d88c1ae8d7d2811a69cc9c7e7bc997d566181015f359a16f4503307bd99a"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,11 +12,11 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "71794360f2c799336214f0cf190ed6c446f9e3254f061a26a657b680c49bbdc4"
+                         "sha256":  "f98bd70551b541843c6a823b807ed7cbe036299cd8596ded98945af6bc0e86dd"
                      },
                      {
                          "nombre":  "letras.js",
-                         "sha256":  "989cdbe7d27355790c734d879b4d86bcea13c49ce22c44cb1393b94cf74226b3"
+                         "sha256":  "4f4a1c343e8932203a85d78b2beed7574597e6d047f468ba8ae89717a7078ca1"
                      },
                      {
                          "nombre":  "tour.js",
@@ -28,11 +28,11 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "bf060af62d0df571b7bc5da17a30fd5e717a1a162c46c29a8104c684c6b7bcb5"
+                         "sha256":  "29a118619f1a9274eae394c23070fd25726414e62f17c36000907e0cf2de2308"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "5c35ce34aa757d191150e0fc27cfb3a46d2c2b0836217cc3572b8c5831149b20"
+                         "sha256":  "2538a9c8eada8e8bb73d35489ae4432a81d6b706acbff2b97fa51c97f32d12c1"
                      },
                      {
                          "nombre":  "control.html",
@@ -71,5 +71,5 @@
                          "sha256":  "801b9c602089a0f9182408fa4f59b15544283a9f7f0b6e8d7bf97c350bb6335d"
                      }
                  ],
-    "fecha":  "2026-12-14T18:13:01"
+    "fecha":  "2026-12-15T15:07:55"
 }
