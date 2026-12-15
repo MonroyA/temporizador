@@ -1707,6 +1707,18 @@ const Timer = (() => {
       save({ partesPropias: Array.isArray(list) ? list.map((x) => String(x).trim().slice(0, 30)).filter(Boolean).slice(-16) : [] });
     },
     // Los botones de Output, en orden: [{ id, name, icon, color, fijo }].
+    // Deshacer una macro: devuelve los campos como estaban antes de ejecutarla.
+    restaurarMacro(foto) {
+      if (foto && typeof foto === 'object') save(foto);
+    },
+    // Macros (macros.js): [{ id, nombre, color, atajo, pasos }].
+    setMacros(list) {
+      save({ macros: Array.isArray(list) ? list.filter((m) => m && m.id && Array.isArray(m.pasos)).slice(0, 24) : [] });
+    },
+    // Apartados de Archivos (Anuncio, Mosaico…): [{ id, nombre, file }] — file = id del archivo o null.
+    setApartados(list) {
+      save({ apartados: Array.isArray(list) ? list.filter((a) => a && a.id).slice(0, 12).map((a) => ({ id: String(a.id), nombre: String(a.nombre || 'Apartado').slice(0, 24), file: a.file || null })) : [] });
+    },
     setPresetBtns(list) {
       save({ presetBtns: Array.isArray(list) ? list.filter((b) => b && b.id).slice(0, 24) : [] });
     },
