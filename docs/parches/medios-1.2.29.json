@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  19,
+    "n":  20,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "d3c865ddc0c0c8d6b3f0a33adc349c412b917e7303db50be28c9d94105d2b935"
+                         "sha256":  "71e9a764a9048d337515429588094fef8f5f1e579651640fad1b5d234f468a54"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,11 +12,11 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "3bb74d2a174980873a791f95614c7f18292462e17f90bb8b7fd139217d50cdc6"
+                         "sha256":  "792901c4e9797ac0c94a3ac285207ba295b8b9fd7093b9825626a47bf83a39ed"
                      },
                      {
                          "nombre":  "letras.js",
-                         "sha256":  "4f4a1c343e8932203a85d78b2beed7574597e6d047f468ba8ae89717a7078ca1"
+                         "sha256":  "6fdd6e3309ed7b2337ed45899b4c92a904c9e2cd87f8f99daf29112408b0687b"
                      },
                      {
                          "nombre":  "tour.js",
@@ -24,15 +24,15 @@
                      },
                      {
                          "nombre":  "presentar.js",
-                         "sha256":  "a57966c8e5402a1ed778e7c97d0381eae1f02b4ddb417c247e32fd2cb9d44784"
+                         "sha256":  "895a8d7affde02df025608f7f640641d1fb6023077800dc853a3b67501e2bbcf"
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "84d52c5a0337f17ae1c664334cf544d544ea71b0914707657f9274f531b405b1"
+                         "sha256":  "8c43bbee24024f7db618305670b0377e7f3076610ab100019f635496316d572f"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "19b733f7854e857e519b8983d18fc7554fa083728cc7d403b51db7ff3ec28be3"
+                         "sha256":  "c4a245f6669d96a1ebcedfa32f82f89cc76cdd30133ae20acb88e876a3872114"
                      },
                      {
                          "nombre":  "control.html",
@@ -68,8 +68,16 @@
                      },
                      {
                          "nombre":  "obs.js",
-                         "sha256":  "801b9c602089a0f9182408fa4f59b15544283a9f7f0b6e8d7bf97c350bb6335d"
+                         "sha256":  "9aeaea61f9deac6700cef07fe615e1c518226241a94d7e23f781be94b3d8d66b"
+                     },
+                     {
+                         "nombre":  "macros.js",
+                         "sha256":  "03387d989dad6b4751e3db9af35762ec871582436503882e2da82f15090cbc7c"
+                     },
+                     {
+                         "nombre":  "estudio.js",
+                         "sha256":  "6be6b7120f3d4749b529e9018e77e13cefa673005652ff5e3b4b74e232397c61"
                      }
                  ],
-    "fecha":  "2026-12-15T15:20:39"
+    "fecha":  "2026-12-15T17:23:55"
 }
