@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  18,
+    "n":  19,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "8e29d88c1ae8d7d2811a69cc9c7e7bc997d566181015f359a16f4503307bd99a"
+                         "sha256":  "d3c865ddc0c0c8d6b3f0a33adc349c412b917e7303db50be28c9d94105d2b935"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,7 +12,7 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "f98bd70551b541843c6a823b807ed7cbe036299cd8596ded98945af6bc0e86dd"
+                         "sha256":  "3bb74d2a174980873a791f95614c7f18292462e17f90bb8b7fd139217d50cdc6"
                      },
                      {
                          "nombre":  "letras.js",
@@ -20,7 +20,7 @@
                      },
                      {
                          "nombre":  "tour.js",
-                         "sha256":  "b7cb37475c1a36c9728611a98610353e36c8143e85fc6127bfe56d830b9f815c"
+                         "sha256":  "885513f0eebdb3e171bcfad1ca42e9a28cbbed488226d55bc1388f1af671328c"
                      },
                      {
                          "nombre":  "presentar.js",
@@ -28,11 +28,11 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "29a118619f1a9274eae394c23070fd25726414e62f17c36000907e0cf2de2308"
+                         "sha256":  "84d52c5a0337f17ae1c664334cf544d544ea71b0914707657f9274f531b405b1"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "2538a9c8eada8e8bb73d35489ae4432a81d6b706acbff2b97fa51c97f32d12c1"
+                         "sha256":  "19b733f7854e857e519b8983d18fc7554fa083728cc7d403b51db7ff3ec28be3"
                      },
                      {
                          "nombre":  "control.html",
@@ -71,5 +71,5 @@
                          "sha256":  "801b9c602089a0f9182408fa4f59b15544283a9f7f0b6e8d7bf97c350bb6335d"
                      }
                  ],
-    "fecha":  "2026-12-15T15:07:55"
+    "fecha":  "2026-12-15T15:20:39"
 }
