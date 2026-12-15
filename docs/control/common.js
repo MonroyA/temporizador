@@ -1587,15 +1587,36 @@ const Timer = (() => {
     // Un segundo anuncio seguido conserva lo recordado: «Quitar anuncio» vuelve a lo original.
     anuncio(indices, media) {
       const slots = slotsOf(state).map((x) => ({ ...x }));
-      const saved = (state.anuncioPrev && state.anuncioPrev.slots)
-        || Object.fromEntries(indices.map((i) => [i, { source: slots[i].source || 'main', media: slots[i].media || null }]));
-      indices.forEach((i) => { slots[i] = { ...slots[i], source: 'media', media }; });
+      const ant = state.anuncioPrev;
+      const saved = { ...((ant && ant.slots) || {}) };
+      // Donde hay un versículo enviado, lo que cuenta es lo que esa salida tenía debajo de él.
+      const deBiblia = this.bibliaDebajo();
+      const bajo = (i) => (slots[i].source === 'lyrics' && deBiblia[i] ? deBiblia[i] : { source: slots[i].source || 'main', media: slots[i].media || null });
+      const cubreVersiculo = indices.some((i) => slots[i].source === 'lyrics' && deBiblia[i]);
+      indices.forEach((i) => {
+        const b = bajo(i);
+        // Solo si ahí sigue el archivo anterior vale lo recordado; si no, lo que hay ahora.
+        if (!(saved[i] && b.source === 'media' && b.media && ant && b.media.take === ant.take)) saved[i] = { source: b.source, media: b.media || null };
+        slots[i] = { ...slots[i], source: 'media', media };
+      });
       // Un video lleva su sonido: sale por la primera de esas salidas (solo por una, para que no
       // se duplique) y por el dispositivo elegido en Controles › Audio. «Quitar» lo regresa.
       const prevAudio = state.anuncioPrev && 'audioFrom' in state.anuncioPrev ? state.anuncioPrev.audioFrom : state.audioFrom || 'main';
       const patch = { slots, anuncioPrev: { take: media.take, slots: saved, audioFrom: prevAudio } };
+      // Presentación y versículo se turnan: si la presentación vuelve encima del versículo, este se
+      // quita y las demás salidas donde estaba regresan también a lo suyo.
+      if (media.ppt && cubreVersiculo) {
+        if (bibliaPend) { clearTimeout(bibliaPend.t); bibliaPend = null; }
+        Object.entries(deBiblia).forEach(([i, old]) => { if (slots[i] && slots[i].source === 'lyrics') slots[i] = { ...slots[i], ...old }; });
+        patch.bibliaPrev = null;
+        patch.screen = nextScreen({ text: '', next: '', ref: '', index: -1, soltar: Date.now() });
+      }
       if (esVideo(media) && indices.length && (state.audioRef || 'auto') === 'auto') patch.audioFrom = 'slot' + indices[0];
       save(patch);
+    },
+    // Lo que cada salida tiene debajo del versículo enviado (también mientras se está desvaneciendo).
+    bibliaDebajo() {
+      return { ...((bibliaPend && bibliaPend.slots) || {}), ...((state.bibliaPrev && state.bibliaPrev.slots) || {}) };
     },
     // Devuelve cada salida a lo que tenía. Si en una ya se puso otra cosa, esa se respeta.
     quitarAnuncio() {
@@ -1607,6 +1628,10 @@ const Timer = (() => {
         if (x.source === 'media' && x.media && x.media.take === prev.take) slots[i] = { ...x, ...old };
       });
       const patch = { slots, anuncioPrev: null };
+      // Si un versículo está encima, al quitarlo tampoco debe volver este archivo.
+      const sinArchivo = (guardado) => Object.fromEntries(Object.entries(guardado).map(([i, x]) => [i, x.source === 'media' && x.media && x.media.take === prev.take && prev.slots[i] ? prev.slots[i] : x]));
+      if (state.bibliaPrev && state.bibliaPrev.slots) patch.bibliaPrev = { slots: sinArchivo(state.bibliaPrev.slots) };
+      if (bibliaPend) bibliaPend.slots = sinArchivo(bibliaPend.slots);
       // Con la «Referencia del audio» fija en una pantalla, el sonido se queda en ella.
       if ('audioFrom' in prev && (state.audioRef || 'auto') === 'auto') patch.audioFrom = prev.audioFrom || 'main';
       save(patch);
@@ -1623,7 +1648,8 @@ const Timer = (() => {
       const saved = { ...((pend && pend.slots) || {}), ...((state.bibliaPrev && state.bibliaPrev.slots) || {}) };
       indices.forEach((i) => {
         if (!slots[i] || ['lyrics', 'lyrics2'].includes(slots[i].source)) return; // ya muestra la letra
-        if (!(i in saved)) saved[i] = { source: slots[i].source || 'none', media: slots[i].media || null };
+        // Se recuerda lo que muestra AHORA (p. ej. la presentación puesta después de otro versículo).
+        saved[i] = { source: slots[i].source || 'none', media: slots[i].media || null };
         slots[i] = { ...slots[i], source: 'lyrics', media: null };
       });
       const patch = { slots, bibliaPrev: { slots: saved } };
@@ -1635,16 +1661,27 @@ const Timer = (() => {
     // Suave: primero se desvanece el versículo (y la ventana encima de la presentación) y, ya
     // ido, cada salida vuelve a lo que tenía; así no salta de golpe a «Sin señal».
     bibliaQuitar() {
-      const prev = state.bibliaPrev;
-      save({ screen: nextScreen({ text: '', next: '', ref: '', index: -1, soltar: Date.now() }), bibliaPrev: null });
-      if (!prev || !prev.slots || !Object.keys(prev.slots).length) return;
+      const prev = state.bibliaPrev && state.bibliaPrev.slots ? { slots: { ...state.bibliaPrev.slots } } : null;
+      const patch = { screen: nextScreen({ text: '', next: '', ref: '', index: -1, soltar: Date.now() }), bibliaPrev: null };
+      // Donde había una presentación, imagen o video, vuelve a la vez que se va el versículo: un
+      // solo fundido de uno a otro, sin pasar por negro. Las demás esperan a que se desvanezca.
+      if (prev) {
+        const slots = slotsOf(state).map((x) => ({ ...x }));
+        Object.entries(prev.slots).forEach(([i, old]) => {
+          if (old.source !== 'media' || !slots[i]) return;
+          if (slots[i].source === 'lyrics') { slots[i] = { ...slots[i], ...old }; patch.slots = slots; }
+          delete prev.slots[i];
+        });
+      }
+      save(patch);
+      if (!prev || !Object.keys(prev.slots).length) return;
       if (bibliaPend) clearTimeout(bibliaPend.t);
-      bibliaPend = {
+      const pend = bibliaPend = {
         slots: prev.slots,
         t: setTimeout(() => {
           bibliaPend = null;
           const slots = slotsOf(state).map((x) => ({ ...x }));
-          Object.entries(prev.slots).forEach(([i, old]) => { if (slots[i] && slots[i].source === 'lyrics') slots[i] = { ...slots[i], ...old }; });
+          Object.entries(pend.slots).forEach(([i, old]) => { if (slots[i] && slots[i].source === 'lyrics') slots[i] = { ...slots[i], ...old }; });
           save({ slots });
         }, 650),
       };
@@ -1710,7 +1747,7 @@ const Timer = (() => {
         });
         dests.forEach((i) => {
           if (!slots[i] || ['lyrics', 'lyrics2'].includes(slots[i].source)) return;
-          if (!(i in saved)) saved[i] = { source: slots[i].source || 'none', media: slots[i].media || null };
+          saved[i] = { source: slots[i].source || 'none', media: slots[i].media || null };
           slots[i] = { ...slots[i], source: 'lyrics', media: null };
         });
         patch.slots = slots;
@@ -1746,6 +1783,11 @@ const Timer = (() => {
       save({ letraFuentes: m });
     },
     // Ajustes generales de la letra (Letras de cantos › ⚙): ver LETRA_AJUSTES.
+    // Estado de la transmisión que lee obs.js de OBS (lo ven las otras PCs y el control).
+    // { estado: 'vivo'|'lento'|'caida'|'detenida'|'listo'|'cerrado', plataforma, desde }
+    setTransmision(t) {
+      save({ transmision: t && typeof t === 'object' ? { estado: String(t.estado || ''), plataforma: String(t.plataforma || '').slice(0, 30), desde: Number(t.desde) || 0, at: Date.now() } : null });
+    },
     setLetraAjustes(patch) {
       save({ letraAjustes: limpiarLetraAjustes({ ...letraAjustes(state), ...(patch || {}) }) });
     },
@@ -2174,6 +2216,40 @@ function mediaPosition(m) {
 }
 // Margen para que la orden llegue a todas las salidas antes de que el video arranque.
 const PLAY_LEAD_MS = 150;
+
+// ---- Arranque a la par de un video nuevo ----
+// Antes el reloj del video empezaba a correr al enviarlo: si las salidas tardaban en cargarlo (4
+// pantallas abriendo el mismo archivo a la vez en una PC lenta), al terminar de cargar cada una
+// saltaba al segundo en que «debía» ir, y el video empezaba ya avanzado y se trababa con los saltos.
+// Ahora un video nuevo llega con «espera»: cada salida lo carga y se queda en el primer cuadro, avisa
+// «listo» por este canal, y cuando todas están listas (o pasan ARRANQUE_MAX ms) arrancan juntas.
+const ARRANQUE_MAX = 6000;
+const arranqueCanal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('medios-video-arranque') : null;
+const arranqueYo = Math.random().toString(36).slice(2);
+// Lo llama cada salida (no las vistas previas) con su video: avisa que lo tiene y cuando ya puede arrancar.
+function avisarArranque(v, m) {
+  if (!arranqueCanal || !m || !m.espera || !m.playing || Timer.now() >= (Number(m.startedAt) || 0)) return;
+  const listo = v.readyState >= 3 && !v.seeking && Math.abs(v.currentTime - (Number(m.offset) || 0)) < 0.15;
+  const firma = m.take + (listo ? ':1' : ':0');
+  if (v._arranque === firma && Date.now() - (v._arranqueAt || 0) < 700) return;
+  v._arranque = firma; v._arranqueAt = Date.now();
+  arranqueCanal.postMessage({ take: m.take, quien: arranqueYo, listo });
+}
+// Lo usa quien envía el video: espera a las salidas que dijeron que lo tienen y luego «suelta» el
+// video (soltar() pone el reloj a correr). Si ninguna contesta en un momento, lo suelta igual.
+function esperarArranque(take, soltar) {
+  const quienes = new Map();
+  const t0 = Date.now();
+  let hecho = false;
+  const fin = () => { if (hecho) return; hecho = true; clearInterval(iv); if (arranqueCanal) arranqueCanal.removeEventListener('message', oir); soltar(); };
+  const oir = (e) => { const d = e.data || {}; if (d.take === take && d.quien) quienes.set(d.quien, !!d.listo); };
+  if (arranqueCanal) arranqueCanal.addEventListener('message', oir);
+  const iv = setInterval(() => {
+    const t = Date.now() - t0;
+    const todas = quienes.size && [...quienes.values()].every(Boolean);
+    if ((t > 350 && (todas || !quienes.size)) || t > ARRANQUE_MAX - 600) fin();
+  }, 50);
+}
 
 // Ajusta un <video> a lo que indica el estado. sound = null (en silencio) o { volume, deviceId }.
 function syncVideo(v, m, sound) {
