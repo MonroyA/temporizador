@@ -2545,6 +2545,59 @@ function liveStream(src) {
   return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: src.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
 }
 const PPT_ID = 'ppt';
+
+// ---- Señal en vivo ya abierta (sobre todo el ATEM Mini) ----
+// Abrir una cámara o el ATEM por USB tarda (Windows tiene que arrancar el dispositivo: medio segundo
+// o más). Cada salida deja la señal abierta y, al ponerla, solo toma una copia: aparece casi al
+// instante. El ATEM se queda abierto siempre (y se abre apenas se conecta); las demás cámaras se
+// sueltan 2 minutos después de dejar de usarlas, para no dejar encendida una cámara sin motivo.
+const senalesAbiertas = new Map(); // clave -> { p: Promise<MediaStream>, usado, atem }
+const esAtemNombre = (l) => /blackmagic|atem/i.test(l || '');
+function senalClave(src) {
+  if (!src || src.deviceId === PPT_ID) return '';
+  if (src.fuente) return src.fuente.tipo === 'video' && src.fuente.deviceId ? 'f:' + src.fuente.deviceId + ':' + (Number(src.fuente.alto) || 1080) : '';
+  return src.deviceId ? 'c:' + src.deviceId : '';
+}
+function senalViva(src) {
+  const k = senalClave(src);
+  if (!k) return liveStream(src);
+  let e = senalesAbiertas.get(k);
+  const vivo = (s) => s.getVideoTracks().some((t) => t.readyState === 'live');
+  if (e) {
+    e.usado = Date.now();
+    return e.p.then((s) => { if (vivo(s)) return s.clone(); if (senalesAbiertas.get(k) === e) senalesAbiertas.delete(k); return senalViva(src); });
+  }
+  e = { usado: Date.now(), atem: false };
+  e.p = liveStream(src).then((s) => {
+    const t = s.getVideoTracks()[0];
+    e.atem = esAtemNombre(t && t.label);
+    // Si se desconecta, se olvida (la próxima vez se vuelve a abrir).
+    if (t) t.addEventListener('ended', () => { if (senalesAbiertas.get(k) === e) senalesAbiertas.delete(k); });
+    return s;
+  });
+  e.p.catch(() => { if (senalesAbiertas.get(k) === e) senalesAbiertas.delete(k); });
+  senalesAbiertas.set(k, e);
+  return e.p.then((s) => s.clone());
+}
+// Las cámaras que no son el ATEM se sueltan a los 2 minutos sin usarse en esta ventana.
+function soltarSenalesViejas(enUso) {
+  for (const [k, e] of senalesAbiertas) {
+    if (enUso && enUso.has(k)) { e.usado = Date.now(); continue; }
+    if (e.atem || Date.now() - e.usado < 120000) continue;
+    senalesAbiertas.delete(k);
+    e.p.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {});
+  }
+}
+// Abre el ATEM por adelantado (al abrir la salida y cada vez que se conecta algo por USB).
+async function prepararAtem() {
+  try {
+    const lista = await navigator.mediaDevices.enumerateDevices();
+    for (const d of lista) {
+      if (d.kind !== 'videoinput' || !esAtemNombre(d.label) || senalesAbiertas.has('c:' + d.deviceId)) continue;
+      senalViva({ deviceId: d.deviceId }).then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {});
+    }
+  } catch { /* sin permiso para ver los dispositivos */ }
+}
 // El puente de la app (también desde las vistas previas, que están dentro de la ventana principal).
 function desktopBridge() {
   try { if (window.desktop) return window.desktop; } catch { /* sin puente */ }
