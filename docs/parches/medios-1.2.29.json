@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  24,
+    "n":  25,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "22676596df7ddd6b9e22eb11fe1b734e7b079bb2b3b3dc8d2250aa27faf6094d"
+                         "sha256":  "6242d468da1b542bdf75c15c49f9dd616d1410f8a0bb3537df13cb21f17da70d"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,7 +12,7 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "76b7288867e9cadf2fdb8d0017332be822068a0e16cf0c16cec84f503364e695"
+                         "sha256":  "8c9b86100e9b3aefd0e9c647016f7cef0101be2d7c7953adb0cee21e4d83e912"
                      },
                      {
                          "nombre":  "letras.js",
@@ -24,15 +24,15 @@
                      },
                      {
                          "nombre":  "presentar.js",
-                         "sha256":  "4b4555971bdc108075954e953399bae87a4a42ebf516b638ee405f00a794cc79"
+                         "sha256":  "aa52ff3ab71e76eb86ae602cd47b40e8d9ca742dca09b497d71116b4bd968d63"
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "2bc0963ebabd75d32c02cf35668bd0565b2839dbc363e8320ce43550adb036aa"
+                         "sha256":  "f33c9d671dcd7b47a61ed452f3da68fd6b176dbe44de5ebefd267514bcb99767"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "e91c5ffa8da7c9e14aa4149b70e546cc1b9509f6622f19cb77ac3ef326f805f2"
+                         "sha256":  "1fe3af7e8b114515b918bd01f48381af38d2bff0e632847c4c82e281a5fb16cc"
                      },
                      {
                          "nombre":  "control.html",
@@ -72,12 +72,12 @@
                      },
                      {
                          "nombre":  "macros.js",
-                         "sha256":  "f14a26a180a6accf5f68b88d22cfdbc2960c5a4c8e3878141929837a02ef6ad8"
+                         "sha256":  "1f0c7954ecf95b8c40849a46505c2efb43f0a5145351bed6c9d7fc84c65cc443"
                      },
                      {
                          "nombre":  "estudio.js",
                          "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
                      }
                  ],
-    "fecha":  "2026-12-16T21:00:00"
+    "fecha":  "2026-12-15T23:18:35"
 }
