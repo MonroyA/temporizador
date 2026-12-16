@@ -1,6 +1,6 @@
 {
     "version":  "1.2.29",
-    "n":  23,
+    "n":  24,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
@@ -12,7 +12,7 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "c3314a04096230d7c377ecaee4ecfa083d5a31e02cd0c3abdc6e3c6be1180b14"
+                         "sha256":  "76b7288867e9cadf2fdb8d0017332be822068a0e16cf0c16cec84f503364e695"
                      },
                      {
                          "nombre":  "letras.js",
@@ -28,11 +28,11 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "c718bbf996b0299c1e5c4f71472ce0090675d1853fefbf271073935cb9c8693c"
+                         "sha256":  "2bc0963ebabd75d32c02cf35668bd0565b2839dbc363e8320ce43550adb036aa"
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "8321b0ff0b4c31167d0d93bc001ebff6bf1f22f60d686635df0d724c26dd4afd"
+                         "sha256":  "e91c5ffa8da7c9e14aa4149b70e546cc1b9509f6622f19cb77ac3ef326f805f2"
                      },
                      {
                          "nombre":  "control.html",
@@ -72,12 +72,12 @@
                      },
                      {
                          "nombre":  "macros.js",
-                         "sha256":  "03387d989dad6b4751e3db9af35762ec871582436503882e2da82f15090cbc7c"
+                         "sha256":  "f14a26a180a6accf5f68b88d22cfdbc2960c5a4c8e3878141929837a02ef6ad8"
                      },
                      {
                          "nombre":  "estudio.js",
                          "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
                      }
                  ],
-    "fecha":  "2026-12-16T11:00:00"
+    "fecha":  "2026-12-16T21:00:00"
 }
