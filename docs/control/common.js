@@ -1519,12 +1519,25 @@ const Timer = (() => {
 
   // Cambia lo que muestra la pantalla. Un video se pausa solo al quitarlo de la pantalla
   // y continúa donde iba al volver a mostrarlo.
+  // «Letra con fondo» recién enviada a una salida: primero solo el fondo elegido, sin letra; la
+  // letra aparece cuando se elige una diapositiva (o un versículo). Si la salida ya mostraba letra
+  // (con fondo o solo letra), sigue igual.
+  function esperaLetraDe(prev, patch) {
+    if (!patch || !('source' in patch)) return {};
+    if (patch.source !== 'lyrics') return { esperaLetra: null };
+    if (prev && ['lyrics', 'lyrics2'].includes(prev.source)) return {};
+    const scr = state.screen || {};
+    return { esperaLetra: { vez: Number(scr.letraVez) || 0, clave: letraClave(scr) } };
+  }
   function nextScreen(patch) {
     const cur = state.screen || {};
     const next = { ...cur, ...patch };
     // «soltar» solo lo pone el «Quitar» de la Biblia (la TV vuelve a la presentación). Cualquier otro
     // cambio lo borra: quitar la letra de un canto (Esc en Letras) deja el fondo, no suelta la TV.
     if (!('soltar' in patch)) next.soltar = 0;
+    // Cada vez que se elige una diapositiva o un versículo (aunque sea el mismo) cuenta una vez más:
+    // las salidas que esperan la letra (ver esperaLetra) la muestran desde ese momento.
+    if ('text' in patch) next.letraVez = (Number(cur.letraVez) || 0) + 1;
     const m = next.media;
     if (m && m.url && !('media' in patch)) {
       if (cur.mode === 'media' && next.mode !== 'media' && m.playing) {
@@ -1574,13 +1587,13 @@ const Timer = (() => {
       const slots = slotsOf(state).map((x) => ({ ...x }));
       // Una pantalla solo puede recibir una salida: si ya la usaba otra, se le quita.
       if (patch.dest) slots.forEach((x, j) => { if (j !== i && x.dest === patch.dest) x.dest = ''; });
-      slots[i] = { ...slots[i], ...patch };
+      slots[i] = { ...slots[i], ...patch, ...esperaLetraDe(slots[i], patch) };
       save({ slots });
     },
     // Cambia varias salidas a la vez.
     setSlots(updates) {
       const slots = slotsOf(state).map((x) => ({ ...x }));
-      Object.entries(updates).forEach(([i, patch]) => { slots[i] = { ...slots[i], ...patch }; });
+      Object.entries(updates).forEach(([i, patch]) => { slots[i] = { ...slots[i], ...patch, ...esperaLetraDe(slots[i], patch) }; });
       save({ slots });
     },
     // ANUNCIO: pone lo mismo en varias salidas (sincronizadas) y recuerda lo que tenían antes.
@@ -2152,9 +2165,20 @@ function effectiveScreen(s, key) {
   // «Letra con fondo» lleva siempre su fondo, aunque la salida tenga «Sin fondo» encendido;
   // para la letra sin fondo está «Solo letra».
   // nextLyric: esta pantalla muestra (true) u oculta (false) la letra que sigue, aparte del estilo.
-  if (src === 'lyrics') return { ...main, mode: 'lyrics', layout: 0, media: null, transparent: false, background, nextLyric: slotShowsNext(s, a.i) };
+  if (src === 'lyrics') {
+    const esp = a.slot.esperaLetra;
+    // Recién enviada: el fondo elegido sin letra, hasta que se elija una diapositiva.
+    const sinLetra = !!esp && typeof esp === 'object' && (Number(main.letraVez) || 0) === esp.vez && letraClave(main) === esp.clave;
+    const letra = sinLetra ? { text: '', next: '', nextPart: null, ref: '', bib: null } : {};
+    return { ...main, ...letra, mode: 'lyrics', layout: 0, media: null, transparent: false, background, nextLyric: slotShowsNext(s, a.i) };
+  }
   if (src === 'lyrics2') return { ...main, mode: 'lyrics', layout: 1, media: null, transparent, background, nextLyric: slotShowsNext(s, a.i) };
   return { ...main, mode: src, layout: 0, media: src === 'media' ? a.slot.media || null : null, transparent, background };
+}
+// Qué letra está en pantalla (para saber si cambió desde que se envió «Letra con fondo»).
+function letraClave(scr) {
+  const x = scr || {};
+  return JSON.stringify([x.songId == null ? null : x.songId, x.index == null ? null : x.index, x.text || '', x.ref || '']);
 }
 // «Letra que sigue» de una salida: cada pantalla decide si la muestra debajo de la actual.
 // Si nunca se tocó en esa salida, sigue lo elegido en el estilo de letra (Letras › Salidas).
