@@ -2259,31 +2259,51 @@ const PLAY_LEAD_MS = 150;
 // saltaba al segundo en que «debía» ir, y el video empezaba ya avanzado y se trababa con los saltos.
 // Ahora un video nuevo llega con «espera»: cada salida lo carga y se queda en el primer cuadro, avisa
 // «listo» por este canal, y cuando todas están listas (o pasan ARRANQUE_MAX ms) arrancan juntas.
-const ARRANQUE_MAX = 6000;
+// Antes se soltaba en cuanto las que ya habían contestado estaban listas: en una macro que pone el
+// video salida por salida, las últimas aún no lo tenían y arrancaban tarde. Ahora quien envía sabe
+// qué salidas de este PC lo muestran (esperadas) y espera a que cada una diga «listo».
+const ARRANQUE_MAX = 10000;
 const arranqueCanal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('medios-video-arranque') : null;
 const arranqueYo = Math.random().toString(36).slice(2);
-// Lo llama cada salida (no las vistas previas) con su video: avisa que lo tiene y cuando ya puede arrancar.
-function avisarArranque(v, m) {
+// Lo llama cada salida (no las vistas previas) con su video y su nombre (donde = id de su pantalla):
+// avisa que lo tiene y cuando ya puede arrancar.
+function avisarArranque(v, m, donde) {
   if (!arranqueCanal || !m || !m.espera || !m.playing || Timer.now() >= (Number(m.startedAt) || 0)) return;
   const listo = v.readyState >= 3 && !v.seeking && Math.abs(v.currentTime - (Number(m.offset) || 0)) < 0.15;
   const firma = m.take + (listo ? ':1' : ':0');
   if (v._arranque === firma && Date.now() - (v._arranqueAt || 0) < 700) return;
   v._arranque = firma; v._arranqueAt = Date.now();
-  arranqueCanal.postMessage({ take: m.take, quien: arranqueYo, listo });
+  arranqueCanal.postMessage({ take: m.take, quien: arranqueYo, donde: donde ? String(donde) : '', listo });
 }
-// Lo usa quien envía el video: espera a las salidas que dijeron que lo tienen y luego «suelta» el
-// video (soltar() pone el reloj a correr). Si ninguna contesta en un momento, lo suelta igual.
-function esperarArranque(take, soltar) {
+// Lo usa quien envía el video: espera a que todas las salidas que lo muestran digan «listo» y luego
+// «suelta» el video (soltar() pone el reloj a correr). esperadas() da las pantallas de este PC que lo
+// muestran ahora (en una macro se van sumando paso a paso). Si ninguna contesta ni se espera ninguna,
+// lo suelta en un momento; si alguna no llega a estar lista, lo suelta al pasar ARRANQUE_MAX y
+// soltar(faltan) recibe cuáles no estaban listas.
+function esperarArranque(take, soltar, esperadas) {
   const quienes = new Map();
   const t0 = Date.now();
   let hecho = false;
-  const fin = () => { if (hecho) return; hecho = true; clearInterval(iv); if (arranqueCanal) arranqueCanal.removeEventListener('message', oir); soltar(); };
-  const oir = (e) => { const d = e.data || {}; if (d.take === take && d.quien) quienes.set(d.quien, !!d.listo); };
+  const faltanAhora = () => {
+    let l = [];
+    try { l = esperadas ? (esperadas() || []).map(String) : []; } catch { l = []; }
+    // Una pantalla que en 3 s no dijo nada probablemente no tiene la ventana abierta: no se la espera.
+    const callada = Date.now() - t0 > 3000;
+    return l.filter((k) => quienes.get('d:' + k) !== true && !(callada && !quienes.has('d:' + k)));
+  };
+  const fin = () => {
+    if (hecho) return;
+    hecho = true; clearInterval(iv);
+    if (arranqueCanal) arranqueCanal.removeEventListener('message', oir);
+    soltar(faltanAhora());
+  };
+  const oir = (e) => { const d = e.data || {}; if (d.take === take && d.quien) quienes.set(d.donde ? 'd:' + d.donde : d.quien, !!d.listo); };
   if (arranqueCanal) arranqueCanal.addEventListener('message', oir);
   const iv = setInterval(() => {
     const t = Date.now() - t0;
-    const todas = quienes.size && [...quienes.values()].every(Boolean);
-    if ((t > 350 && (todas || !quienes.size)) || t > ARRANQUE_MAX - 600) fin();
+    const faltan = faltanAhora();
+    const todas = !faltan.length && [...quienes.values()].every(Boolean);
+    if ((t > 350 && todas) || t > ARRANQUE_MAX - 600) fin();
   }, 50);
 }
 
@@ -2312,8 +2332,15 @@ function syncVideo(v, m, sound) {
   // volver a corregir (antes, si tardaba en cargar, se volvía a saltar una y otra vez y la imagen
   // se congelaba). Mientras le faltan datos (readyState < 3) tampoco se persigue el reloj.
   const now = Date.now();
-  const quieto = v._seekAt && now - v._seekAt < 1500;
-  const seek = (t) => { v._seekAt = now; try { v.currentTime = Math.max(0, t); } catch { /* aún sin datos */ } };
+  // Si una pantalla tuvo que saltar varias veces seguidas (la PC no alcanza a decodificarlo), se le
+  // da más tiempo antes de volver a saltar: cada salto congela la imagen un momento y, repetidos,
+  // el video se veía trabado.
+  const quieto = v._seekAt && now - v._seekAt < ((v._saltos || 0) >= 2 ? 6000 : 1500);
+  const seek = (t) => {
+    if (moving) v._saltos = v._seekAt && now - v._seekAt < 15000 ? (v._saltos || 0) + 1 : 1;
+    v._seekAt = now;
+    try { v.currentTime = Math.max(0, t); } catch { /* aún sin datos */ }
+  };
   if (v.readyState >= 1 && !v.seeking && !(moving && quieto)) {
     const diff = target - v.currentTime;
     if (!moving) {
