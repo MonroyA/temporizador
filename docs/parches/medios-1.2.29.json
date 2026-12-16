@@ -4,7 +4,7 @@
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "6419671624049e0f7887423bd59c989c89576baff55a3ae99dcd598b96bbe740"
+                         "sha256":  "22676596df7ddd6b9e22eb11fe1b734e7b079bb2b3b3dc8d2250aa27faf6094d"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -76,7 +76,7 @@
                      },
                      {
                          "nombre":  "estudio.js",
-                         "sha256":  "4f4f9689b8223497d6447a6fa428efe561c2977fbcab1ecaa0ff3749f5df523e"
+                         "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
                      }
                  ],
     "fecha":  "2026-12-16T11:00:00"

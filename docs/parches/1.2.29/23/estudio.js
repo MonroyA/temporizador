@@ -192,7 +192,7 @@
   });
   $('pvClear').addEventListener('click', () => {
     if (!comp.layers.length || !confirm('¿Quitar todas las capas del Preview? (Lo que está en vivo no cambia)')) return;
-    comp.layers = []; selId = null; render();
+    comp.layers = []; selId = null; editar(null); renderScenes(); render();
   });
 
   // ---- Propiedades de la capa elegida ----
@@ -302,6 +302,8 @@
     if (scr.mode !== 'comp' || !scr.comp || !Array.isArray(scr.comp.layers)) { toastMsg('Lo que está en vivo no es una composición del estudio'); return; }
     comp = { layers: clone(scr.comp.layers).map((l) => ({ ...l, id: newId() })) };
     selId = null;
+    editar(null);
+    renderScenes();
     render();
     toastMsg('Preview igual que el en vivo');
   });
@@ -309,6 +311,17 @@
   // ---- Escenas guardadas (compartidas, en el estado) ----
   let naming = false;
   const scenes = () => (Array.isArray(Timer.state.compScenes) ? Timer.state.compScenes : []);
+  // La escena guardada que se cargó en el Preview: se puede actualizar con lo que tiene ahora
+  // (misma escena, mismo lugar en la lista; las macros que la usan siguen funcionando).
+  let editando = null;
+  try { editando = localStorage.getItem('estudio-editando') || null; } catch { /* sin almacenamiento */ }
+  function editar(id) {
+    editando = id || null;
+    try { if (editando) localStorage.setItem('estudio-editando', editando); else localStorage.removeItem('estudio-editando'); } catch { /* sin almacenamiento */ }
+  }
+  const enEdicion = () => (editando ? scenes().find((s) => s.id === editando) || null : null);
+  // Lo que se guarda de las capas: sin la diapositiva de PowerPoint del momento (se pone al usarla).
+  const capasParaGuardar = () => clone(comp.layers).map((l) => { const c = { ...l }; delete c.slide; return c; });
   function renderScenes() {
     const box = $('compScenes');
     // No se rehace mientras se escribe el nombre (el botón con foco no cuenta: antes eso
@@ -317,29 +330,43 @@
     const liveAt = (Timer.state.screen || {}).comp;
     // Cada escena muestra qué tiene (íconos de sus capas) para reconocerla de un vistazo.
     // En cascada: solo el nombre de cada escena.
-    box.innerHTML = scenes().map((sc, n) => `<span class="ly-scene" style="--i:${Math.min(n, 14)}"><button class="mini" type="button" data-scene="${sc.id}" title="Cargar «${esc(sc.name)}» en el Preview">${esc(sc.name)}</button><i data-delscene="${sc.id}" title="Borrar escena">✕</i></span>`).join('') +
+    const ed = enEdicion();
+    box.innerHTML = scenes().map((sc, n) => `<span class="ly-scene${ed && ed.id === sc.id ? ' editando' : ''}" style="--i:${Math.min(n, 14)}"><button class="mini" type="button" data-scene="${sc.id}" title="Cargar «${esc(sc.name)}» en el Preview">${esc(sc.name)}</button><i data-delscene="${sc.id}" title="Borrar escena">✕</i></span>`).join('') +
       (scenes().length || naming ? '' : '<span class="ly-scene-empty">Arma el Preview y guárdalo aquí para usarlo con un toque →</span>') +
       (naming ? '<span class="ly-scene-new"><input type="text" id="sceneName" maxlength="30" placeholder="Nombre de la escena"><button class="mini" type="button" id="sceneOk">Guardar</button></span>'
-        : '<button class="mini" type="button" id="sceneNew" title="Guarda el Preview como escena">＋ Guardar escena</button>');
+        : (ed ? `<button class="mini" type="button" id="sceneUpd" title="Guarda lo que tiene el Preview en la escena «${esc(ed.name)}»">↻ Actualizar «${esc(ed.name)}»</button>` : '') +
+          '<button class="mini" type="button" id="sceneNew" title="Guarda el Preview como escena">＋ Guardar escena</button>');
     if (naming) setTimeout(() => $('sceneName') && $('sceneName').focus(), 0);
     void liveAt;
   }
   function saveScene() {
     const name = ($('sceneName').value || '').trim();
     if (!name) { $('sceneName').focus(); return; }
-    Timer.actions.setCompScenes([...scenes().filter((s) => s.name !== name), { id: newId(), name, layers: clone(comp.layers) }]);
+    // Con el nombre de una escena que ya existe, se actualiza esa (conserva su lugar y sus macros).
+    const igual = scenes().find((s) => s.name === name);
+    const id = igual ? igual.id : newId();
+    Timer.actions.setCompScenes(igual ? scenes().map((s) => (s === igual ? { ...s, layers: capasParaGuardar() } : s)) : [...scenes(), { id, name, layers: capasParaGuardar() }]);
+    editar(id);
     naming = false;
     if (document.activeElement) document.activeElement.blur();
     renderScenes();
     toastMsg(`Escena «${name}» guardada`);
   }
+  function actualizarEscena() {
+    const ed = enEdicion();
+    if (!ed) { editar(null); renderScenes(); return; }
+    Timer.actions.setCompScenes(scenes().map((s) => (s.id === ed.id ? { ...s, layers: capasParaGuardar() } : s)));
+    renderScenes();
+    toastMsg(`Escena «${ed.name}» actualizada`);
+  }
   $('compScenes').addEventListener('click', (e) => {
     if (e.target.closest('#sceneNew')) { naming = true; renderScenes(); return; }
     if (e.target.closest('#sceneOk')) { saveScene(); return; }
+    if (e.target.closest('#sceneUpd')) { actualizarEscena(); return; }
     const del = e.target.closest('[data-delscene]');
     if (del) {
       const sc = scenes().find((s) => s.id === del.dataset.delscene);
-      if (sc && confirm(`¿Borrar la escena «${sc.name}»?`)) Timer.actions.setCompScenes(scenes().filter((s) => s !== sc));
+      if (sc && confirm(`¿Borrar la escena «${sc.name}»?`)) { if (sc.id === editando) editar(null); Timer.actions.setCompScenes(scenes().filter((s) => s !== sc)); }
       return;
     }
     const b = e.target.closest('[data-scene]');
@@ -348,8 +375,10 @@
     if (!sc) return;
     comp = { layers: clone(sc.layers).map((l) => ({ ...l, id: newId() })) };
     selId = null;
+    editar(sc.id);
     render();
-    toastMsg(`Escena «${sc.name}» en el Preview: pásala en vivo cuando quieras`);
+    renderScenes();
+    toastMsg(`Escena «${sc.name}» en el Preview: edítala y usa «Actualizar» para guardar los cambios`);
   });
   // Mantener el clic y arrastrar una escena: cambia su orden (se guarda para todos los equipos).
   window.makeSortable($('compScenes'), {
@@ -409,7 +438,9 @@
     if (!sc) return false;
     comp = { layers: clone(sc.layers).map((l) => ({ ...l, id: newId() })) };
     selId = null;
+    editar(sc.id);
     render();
+    renderScenes();
     const layers = clone(comp.layers);
     layers.forEach((l) => { if (l.kind === 'camera') l.take = Date.now(); });
     Timer.actions.setScreen({ mode: 'comp', comp: { layers, trans, at: Date.now() } });

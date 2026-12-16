@@ -303,7 +303,10 @@
   .ly-scene { position: relative; display: flex; animation: srcIn .35s cubic-bezier(.2,.8,.2,1) calc(var(--i, 0) * 30ms) both; }
   .ly-scene .mini { display: block; width: 100%; padding: 10px 34px 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; background: var(--glass-2); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ly-scene i { top: 50% !important; transform: translateY(-50%); }
-  .ly-scene-list > #sceneNew { align-self: flex-start; margin-top: 4px; }
+  .ly-scene-list > #sceneNew, .ly-scene-list > #sceneUpd { align-self: flex-start; margin-top: 4px; }
+  /* La escena cargada en el Preview (la que «Actualizar» guarda). */
+  .ly-scene.editando .mini { box-shadow: inset 0 0 0 2px rgba(63,184,173,.85); }
+  .ly-scene-list > #sceneUpd { background: rgba(63,184,173,.3); }
   .ly-scene-new { margin-top: 4px; }
   .ly-scene .mini small { font-size: 10.5px; font-weight: 500; color: var(--muted); letter-spacing: .04em; }
   .ly-scene .mini:hover { background: rgba(63,184,173,.3); }
