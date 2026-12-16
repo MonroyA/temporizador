@@ -138,14 +138,14 @@ window.videoCompartido = (() => {
     }).join('');
     $('apdLista').querySelectorAll('video[data-dur]').forEach((v) => duracionDe(v));
   }
-  // Pone un archivo en un apartado; el que estaba vuelve a Archivos. Si venía de otro apartado, ese
-  // queda vacío. (Antes se intercambiaban: al mover un video al apartado «Mosaico», el de Mosaico
-  // pasaba sin aviso al apartado de origen, y una macro que usaba ese apartado ponía otro video.)
-  function ponerEnApartado(apId, fileId) {
+  // Pone un archivo en un apartado. Si venía de otro, se intercambian; el que estaba vuelve a Archivos.
+  function ponerEnApartado(apId, fileId, desdeAp) {
     const l = apartados().map((a) => ({ ...a }));
     const dest = l.find((a) => a.id === apId);
     if (!dest || dest.file === fileId) return;
+    const viejo = dest.file;
     l.forEach((a) => { if (a.file === fileId) a.file = null; });
+    if (desdeAp) { const o = l.find((a) => a.id === desdeAp); if (o) o.file = viejo || null; }
     dest.file = fileId;
     guardarAp(l);
     const it = items.find((x) => x.id === fileId);
@@ -225,7 +225,7 @@ window.videoCompartido = (() => {
     const id = e.dataTransfer.getData('application/x-archivo');
     if (!ap || !id) return;
     e.preventDefault();
-    ponerEnApartado(ap.dataset.ap, id);
+    ponerEnApartado(ap.dataset.ap, id, e.dataTransfer.getData('application/x-apartado'));
   });
   $('fileScroll').addEventListener('dragover', (e) => {
     if (!tipos(e).includes('application/x-apartado')) return;
