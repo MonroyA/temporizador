@@ -1,6 +1,6 @@
 {
     "version":  "1.2.29",
-    "n":  22,
+    "n":  23,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
@@ -12,7 +12,7 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "dbe75eb21011015169d41ba4d3d6e934f2ef78c74462fa839ea6b921805cb3f3"
+                         "sha256":  "c3314a04096230d7c377ecaee4ecfa083d5a31e02cd0c3abdc6e3c6be1180b14"
                      },
                      {
                          "nombre":  "letras.js",
@@ -24,7 +24,7 @@
                      },
                      {
                          "nombre":  "presentar.js",
-                         "sha256":  "fd6ddde552f7c703ba75e994a0b071ec4815fa23a9a4e818ed89a89fedcf62a8"
+                         "sha256":  "4b4555971bdc108075954e953399bae87a4a42ebf516b638ee405f00a794cc79"
                      },
                      {
                          "nombre":  "common.js",
@@ -79,5 +79,5 @@
                          "sha256":  "4f4f9689b8223497d6447a6fa428efe561c2977fbcab1ecaa0ff3749f5df523e"
                      }
                  ],
-    "fecha":  "2026-12-16T10:00:00"
+    "fecha":  "2026-12-16T11:00:00"
 }
