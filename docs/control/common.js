@@ -2269,6 +2269,9 @@ const arranqueYo = Math.random().toString(36).slice(2);
 // avisa que lo tiene y cuando ya puede arrancar.
 function avisarArranque(v, m, donde) {
   if (!arranqueCanal || !m || !m.espera || !m.playing || Timer.now() >= (Number(m.startedAt) || 0)) return;
+  // Lista: con el primer cuadro en su lugar y datos para seguir (readyState 3). No se pide más:
+  // con el video en pausa el navegador deja de cargar en cuanto tiene un poco, y esperar varios
+  // segundos cargados hacía que a veces nunca estuviera «lista» (se esperaban los 10 s del límite).
   const listo = v.readyState >= 3 && !v.seeking && Math.abs(v.currentTime - (Number(m.offset) || 0)) < 0.15;
   const firma = m.take + (listo ? ':1' : ':0');
   if (v._arranque === firma && Date.now() - (v._arranqueAt || 0) < 700) return;
@@ -2307,8 +2310,40 @@ function esperarArranque(take, soltar, esperadas) {
   }, 50);
 }
 
+// ---- Todas siguen a la que suena ----
+// La salida que tiene el sonido avisa (varias veces por segundo) en qué punto va de verdad. Las
+// demás pantallas de este PC se ajustan a ese punto y no a un reloj teórico: así la imagen de todas
+// va con el sonido (antes la que sonaba arrancaba ~0,1–0,2 s después que las otras y se quedaba así).
+const relojCanal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('medios-video-reloj') : null;
+const relojes = new Map(); // take → { t, at }
+if (relojCanal) relojCanal.addEventListener('message', (e) => { const d = e.data || {}; if (d.take) { relojes.set(d.take, d); if (relojes.size > 20) relojes.delete(relojes.keys().next().value); } });
+// Dónde va de verdad la imagen: el tiempo del último cuadro que salió en pantalla (más lo que pasó
+// desde entonces). currentTime, en un video sin sonido, avanza a saltos de un cuadro (33 ms) y así
+// las pantallas no se podían igualar con más precisión.
+function posReal(v) {
+  if (!v.requestVideoFrameCallback) return v.currentTime;
+  if (!v._rvfc) {
+    v._rvfc = true;
+    const f = (now, meta) => { v._mt = meta.mediaTime; v._mtAt = performance.now(); v.requestVideoFrameCallback(f); };
+    v.requestVideoFrameCallback(f);
+  }
+  const hace = performance.now() - (v._mtAt || 0);
+  if (v._mtAt == null || v.paused || v.seeking || hace > 250) return v.currentTime;
+  return v._mt + (hace / 1000) * v.playbackRate;
+}
+function avisarReloj(v, m) {
+  if (!relojCanal || !m || !m.take || v.paused || v.seeking || v.readyState < 3) return;
+  const now = Timer.now();
+  if (now - (v._relojAt || 0) < 150) return;
+  v._relojAt = now;
+  const d = { take: m.take, t: posReal(v), at: now };
+  relojes.set(m.take, d);
+  relojCanal.postMessage(d);
+}
 // Ajusta un <video> a lo que indica el estado. sound = null (en silencio) o { volume, deviceId }.
 function syncVideo(v, m, sound) {
+  // Un play() que nunca respondió no deja la pantalla quieta para siempre.
+  if (v._starting && Date.now() - (v._startingAt || 0) > 2500) v._starting = false;
   v.loop = !!m.loop;
   if (!v._blocked) v.muted = !sound;
   if (sound) {
@@ -2328,6 +2363,31 @@ function syncVideo(v, m, sound) {
   }
   const waiting = m.playing && Timer.now() < (Number(m.startedAt) || 0);
   const moving = m.playing && !atEnd && !waiting;
+  // Arranque exacto: cada pantalla programa su play() para el instante acordado (antes arrancaba en
+  // su siguiente revisión, cada 50 ms, y cada una salía en un momento distinto).
+  if (waiting && !m.espera && v._progTake !== m.take) {
+    const falta = (Number(m.startedAt) || 0) - Timer.now();
+    if (falta < 400) {
+      v._progTake = m.take;
+      const take = m.take;
+      setTimeout(() => {
+        if (v._takeActual !== take || !v.paused || v._starting) return;
+        v._starting = true; v._startingAt = Date.now();
+        v.play().catch(() => {}).finally(() => { v._starting = false; });
+      }, Math.max(0, falta));
+    }
+  }
+  v._takeActual = m.take;
+  // La que no suena sigue a la que suena (si en este PC hay una y avisó hace poco).
+  if (moving && !sound) {
+    const r = relojes.get(m.take);
+    const hace = r ? Timer.now() - r.at : Infinity;
+    if (hace < 1000) {
+      let t = r.t + hace / 1000;
+      if (d > 0) { if (m.loop) t %= d; else t = Math.min(t, d - 0.05); }
+      target = t;
+    }
+  }
   // Para no trabar el video: después de saltar a un punto se le da tiempo a cargar antes de
   // volver a corregir (antes, si tardaba en cargar, se volvía a saltar una y otra vez y la imagen
   // se congelaba). Mientras le faltan datos (readyState < 3) tampoco se persigue el reloj.
@@ -2342,7 +2402,7 @@ function syncVideo(v, m, sound) {
     try { v.currentTime = Math.max(0, t); } catch { /* aún sin datos */ }
   };
   if (v.readyState >= 1 && !v.seeking && !(moving && quieto)) {
-    const diff = target - v.currentTime;
+    const diff = target - (moving ? posReal(v) : v.currentTime);
     if (!moving) {
       // Detenido: todas las salidas se quedan exactamente en el mismo cuadro.
       if (Math.abs(diff) > 0.04) seek(target);
@@ -2360,14 +2420,31 @@ function syncVideo(v, m, sound) {
       seek(target);
       if (v.playbackRate !== 1) v.playbackRate = 1;
     } else {
-      // Diferencia pequeña: se corrige acelerando o frenando apenas, sin saltos en la imagen.
-      const rate = Math.abs(diff) > 0.05 ? 1 + Math.max(-0.06, Math.min(0.06, diff * 0.4)) : 1;
+      // Diferencia pequeña: se corrige acelerando o frenando, sin saltos en la imagen. Esta pantalla
+      // va en silencio, así que puede ir algo más rápido o lento sin que se note en el sonido: antes
+      // (hasta 6 %) una salida que quedaba 0,3 s atrás tardaba unos 5 s en alcanzar a las demás.
+      // Suave: acelerar mucho le pide más a la PC y en 5 pantallas se perdían cuadros.
+      // Menos de un cuadro y medio (45 ms) no se nota a la vista: no se toca (cada cambio de velocidad
+      // le cuesta cuadros a la PC). Más que eso se corrige despacio, hasta 5 %.
+      const rate = Math.abs(diff) > 0.045 ? 1 + Math.max(-0.05, Math.min(0.05, diff * 0.5)) : Math.abs(diff) < 0.015 ? 1 : v.playbackRate;
       if (Math.abs(v.playbackRate - rate) > 0.005) v.playbackRate = rate;
     }
   }
+  // Vigilante: si debe avanzar y su tiempo no se mueve en 1,5 s (se quedó trabada), se la reactiva
+  // en el punto donde van las demás. v._atascos lo lee la salida para anotarlo en el registro.
+  if (moving && !v.paused && !v.seeking && v.readyState >= 2) {
+    if (v._vigT !== v.currentTime) { v._vigT = v.currentTime; v._vigAt = now; }
+    else if (now - (v._vigAt || now) > 1500) {
+      v._vigAt = now;
+      v._atascos = (v._atascos || 0) + 1;
+      try { v.currentTime = Math.max(0, target); } catch { /* sin datos */ }
+      v.play().catch(() => {});
+    }
+  } else v._vigAt = now;
+  if (sound && moving) avisarReloj(v, m);
   const shouldPlay = moving;
   if (shouldPlay && v.paused && !v._starting) {
-    v._starting = true;
+    v._starting = true; v._startingAt = Date.now();
     v.play().catch((err) => {
       // Solo si el navegador de verdad bloquea el sonido se sigue en silencio y se avisa. Antes
       // cualquier falla (p. ej. «play interrumpido por pause» al cambiar rápido) dejaba el video
