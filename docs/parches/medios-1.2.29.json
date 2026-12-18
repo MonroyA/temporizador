@@ -1,6 +1,6 @@
 {
     "version":  "1.2.29",
-    "n":  26,
+    "n":  27,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
@@ -32,7 +32,7 @@
                      },
                      {
                          "nombre":  "pantalla.html",
-                         "sha256":  "1fe3af7e8b114515b918bd01f48381af38d2bff0e632847c4c82e281a5fb16cc"
+                         "sha256":  "d1bcd6f7ee23de3c709d96388e0c0ee96c5cf9ccfe653bfc7ed29cdd79b0c206"
                      },
                      {
                          "nombre":  "control.html",
@@ -79,5 +79,5 @@
                          "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
                      }
                  ],
-    "fecha":  "2026-12-18T13:33:16"
+    "fecha":  "2026-12-18T15:06:11"
 }
