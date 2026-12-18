@@ -1,10 +1,10 @@
 {
     "version":  "1.2.29",
-    "n":  27,
+    "n":  28,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "b02acf881843a35fd6a0f9b1e2ec7f61461e0c33ad39844db51904ea6b494752"
+                         "sha256":  "0590dc5b36ed5201c5b00aa74b8d4ced4959533a56d336dd2499c83e1e8f3b5d"
                      },
                      {
                          "nombre":  "mapa.js",
@@ -12,7 +12,7 @@
                      },
                      {
                          "nombre":  "anuncios.js",
-                         "sha256":  "8c9b86100e9b3aefd0e9c647016f7cef0101be2d7c7953adb0cee21e4d83e912"
+                         "sha256":  "84929feca39455e6c64bc803695e8325a13e40d6728112b09e063295f60ffd21"
                      },
                      {
                          "nombre":  "letras.js",
@@ -28,7 +28,7 @@
                      },
                      {
                          "nombre":  "common.js",
-                         "sha256":  "f33c9d671dcd7b47a61ed452f3da68fd6b176dbe44de5ebefd267514bcb99767"
+                         "sha256":  "dffcba749dc084e678a786afdaf668f01d7fbc1ac0649847db5a683477d8f304"
                      },
                      {
                          "nombre":  "pantalla.html",
@@ -79,5 +79,5 @@
                          "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
                      }
                  ],
-    "fecha":  "2026-12-18T15:06:11"
+    "fecha":  "2026-12-18T16:09:31"
 }
