@@ -1844,6 +1844,34 @@ const Timer = (() => {
     setFileDests(list) {
       save({ fileDests: [...new Set((Array.isArray(list) ? list : []).map(Number).filter((n) => n > 0))] });
     },
+    // Salida por la red (la laptop con Letras remoto): avisa por el servidor si ya tiene cargado el
+    // video que va a arrancar (las de este PC lo dicen por BroadcastChannel). Ver esperarArranque.
+    setArranqueRed(donde, d) {
+      if (!/^(pc|tv):[\w.:-]{2,60}$/.test(String(donde || '')) || !d) return;
+      save({ ['arranqueRed:' + donde]: { take: Number(d.take) || 0, listo: !!d.listo, at: Date.now() } });
+    },
+    // Cuánto va la salida que suena respecto del reloj (ms, normalmente unas decenas detrás): las
+    // salidas por la red se ponen igual, para que en el ATEM vayan con las demás y con el sonido.
+    setVideoDesfase(take, ms) {
+      save({ videoDesfase: { take: Number(take) || 0, ms: Math.max(-1000, Math.min(1000, Math.round(Number(ms) || 0))) } });
+    },
+    // PCs con «Letras remoto» (la laptop): MeDios le pide por cuál de sus pantallas sale la señal
+    // (display = id de su pantalla, 0 = HDMI apagado). La laptop lo aplica al verlo (escritorio.html).
+    setRemotoHdmi(id, display) {
+      if (!/^[a-z0-9]{4,40}$/.test(String(id || ''))) return;
+      save({ remotoHdmi: { ...(state.remotoHdmi || {}), [id]: { display: Number(display) || 0, at: Date.now() } } });
+    },
+    // Lo que cuenta cada laptop de sí misma (nombre, sus pantallas, si su HDMI está encendido y por
+    // cuál): así MeDios la recuerda aunque esté apagada y muestra su HDMI en Output.
+    setRemotoInfo(id, info) {
+      if (!/^[a-z0-9]{4,40}$/.test(String(id || '')) || !info || typeof info !== 'object') return;
+      const pantallas = (Array.isArray(info.pantallas) ? info.pantallas : []).slice(0, 8).map((p) => ({
+        id: Number(p.id) || 0, n: Number(p.n) || 0, nombre: String(p.nombre || '').slice(0, 60),
+        ancho: Number(p.ancho) || 0, alto: Number(p.alto) || 0, control: !!p.control,
+      }));
+      const limpio = { nombre: String(info.nombre || '').slice(0, 60), pantallas, activa: !!info.activa, display: Number(info.display) || 0 };
+      save({ remotoInfo: { ...(state.remotoInfo || {}), [id]: { ...limpio, at: Date.now() } } });
+    },
     // Escenas guardadas del estudio de Temporizador: [{ id, name, layers }].
     setCompScenes(list) {
       save({ compScenes: Array.isArray(list) ? list.slice(0, 40) : [] });
@@ -2267,13 +2295,23 @@ const arranqueCanal = typeof BroadcastChannel !== 'undefined' ? new BroadcastCha
 const arranqueYo = Math.random().toString(36).slice(2);
 // Lo llama cada salida (no las vistas previas) con su video y su nombre (donde = id de su pantalla):
 // avisa que lo tiene y cuando ya puede arrancar.
+// Una pantalla abierta desde otra PC o una TV (no desde este PC).
+const EN_RED = typeof location !== 'undefined' && !/^(127\.|localhost$|\[::1\]$)/.test(location.hostname);
 function avisarArranque(v, m, donde) {
-  if (!arranqueCanal || !m || !m.espera || !m.playing || Timer.now() >= (Number(m.startedAt) || 0)) return;
+  if (!m || !m.espera || !m.playing || Timer.now() >= (Number(m.startedAt) || 0)) return;
+  if (!EN_RED && !arranqueCanal) return;
   // Lista: con el primer cuadro en su lugar y datos para seguir (readyState 3). No se pide más:
   // con el video en pausa el navegador deja de cargar en cuanto tiene un poco, y esperar varios
   // segundos cargados hacía que a veces nunca estuviera «lista» (se esperaban los 10 s del límite).
   const listo = v.readyState >= 3 && !v.seeking && Math.abs(v.currentTime - (Number(m.offset) || 0)) < 0.15;
   const firma = m.take + (listo ? ':1' : ':0');
+  // Por la red: se avisa por el servidor al cambiar (y se repite cada 1,5 s mientras se espera).
+  if (EN_RED) {
+    if (v._arranque === firma && Date.now() - (v._arranqueAt || 0) < 1500) return;
+    v._arranque = firma; v._arranqueAt = Date.now();
+    if (donde && Timer.actions.setArranqueRed) Timer.actions.setArranqueRed(String(donde), { take: m.take, listo });
+    return;
+  }
   if (v._arranque === firma && Date.now() - (v._arranqueAt || 0) < 700) return;
   v._arranque = firma; v._arranqueAt = Date.now();
   arranqueCanal.postMessage({ take: m.take, quien: arranqueYo, donde: donde ? String(donde) : '', listo });
@@ -2292,7 +2330,9 @@ function esperarArranque(take, soltar, esperadas) {
     try { l = esperadas ? (esperadas() || []).map(String) : []; } catch { l = []; }
     // Una pantalla que en 3 s no dijo nada probablemente no tiene la ventana abierta: no se la espera.
     const callada = Date.now() - t0 > 3000;
-    return l.filter((k) => quienes.get('d:' + k) !== true && !(callada && !quienes.has('d:' + k)));
+    // A una salida por la red (la laptop) se la espera hasta 3 s: si su red va lenta, las demás no se
+    // retrasan; ella se une al video en cuanto lo tenga (y queda anotado en el registro).
+    return l.filter((k) => quienes.get('d:' + k) !== true && !(callada && (!quienes.has('d:' + k) || /^(pc|tv):/.test(k))));
   };
   const fin = () => {
     if (hecho) return;
@@ -2304,6 +2344,10 @@ function esperarArranque(take, soltar, esperadas) {
   if (arranqueCanal) arranqueCanal.addEventListener('message', oir);
   const iv = setInterval(() => {
     const t = Date.now() - t0;
+    // Las salidas por la red (la laptop) avisan por el servidor: llega con el estado.
+    let l = [];
+    try { l = esperadas ? (esperadas() || []).map(String) : []; } catch { l = []; }
+    l.filter((k) => /^(pc|tv):/.test(k)).forEach((k) => { const r = Timer.state['arranqueRed:' + k]; if (r && r.take === take) quienes.set('d:' + k, !!r.listo); });
     const faltan = faltanAhora();
     const todas = !faltan.length && [...quienes.values()].every(Boolean);
     if ((t > 350 && todas) || t > ARRANQUE_MAX - 600) fin();
@@ -2339,6 +2383,18 @@ function avisarReloj(v, m) {
   const d = { take: m.take, t: posReal(v), at: now };
   relojes.set(m.take, d);
   relojCanal.postMessage(d);
+  // Con salidas por la red: se les dice cuánto va esta detrás del reloj (se guarda solo si cambia).
+  if (!Timer.actions.setVideoDesfase || !slotsOf(Timer.state).some((x) => /^(pc|tv):/.test(String(x.dest || '')))) return;
+  const lag = (d.t - mediaPosition(m)) * 1000;
+  if (Math.abs(lag) > 1000) return;
+  if (v._lagTake !== m.take) { v._lagTake = m.take; v._lag = null; v._lagN = 0; }
+  v._lag = v._lag == null ? lag : v._lag * 0.8 + lag * 0.2;
+  v._lagN = (v._lagN || 0) + 1;
+  const ya = Timer.state.videoDesfase;
+  if (v._lagN >= 4 && Date.now() - (v._lagAt || 0) > 2000 && (!ya || ya.take !== m.take || Math.abs(ya.ms - v._lag) > 12)) {
+    v._lagAt = Date.now();
+    Timer.actions.setVideoDesfase(m.take, v._lag);
+  }
 }
 // Ajusta un <video> a lo que indica el estado. sound = null (en silencio) o { volume, deviceId }.
 function syncVideo(v, m, sound) {
@@ -2361,12 +2417,14 @@ function syncVideo(v, m, sound) {
     if (m.loop) target %= d;
     else if (target >= d - 0.05) { target = d - 0.05; atEnd = true; }
   }
-  const waiting = m.playing && Timer.now() < (Number(m.startedAt) || 0);
+  // Por la red: arranca con el mismo retraso que la salida que suena (ver setVideoDesfase).
+  const lagRed = EN_RED && !sound && Timer.state.videoDesfase ? Math.max(0, -Number(Timer.state.videoDesfase.ms) || 0) : 0;
+  const waiting = m.playing && Timer.now() < (Number(m.startedAt) || 0) + lagRed;
   const moving = m.playing && !atEnd && !waiting;
   // Arranque exacto: cada pantalla programa su play() para el instante acordado (antes arrancaba en
   // su siguiente revisión, cada 50 ms, y cada una salía en un momento distinto).
   if (waiting && !m.espera && v._progTake !== m.take) {
-    const falta = (Number(m.startedAt) || 0) - Timer.now();
+    const falta = (Number(m.startedAt) || 0) - Timer.now() + lagRed;
     if (falta < 400) {
       v._progTake = m.take;
       const take = m.take;
@@ -2386,6 +2444,14 @@ function syncVideo(v, m, sound) {
       let t = r.t + hace / 1000;
       if (d > 0) { if (m.loop) t %= d; else t = Math.min(t, d - 0.05); }
       target = t;
+    } else if (EN_RED) {
+      // Por la red no llegan sus avisos: se usa el desfase que publicó (ver avisarReloj).
+      const lag = Timer.state.videoDesfase;
+      if (lag) {
+        let t = target + lag.ms / 1000;
+        if (d > 0) { if (m.loop) t = ((t % d) + d) % d; else t = Math.max(0, Math.min(t, d - 0.05)); }
+        target = t;
+      }
     }
   }
   // Para no trabar el video: después de saltar a un punto se le da tiempo a cargar antes de
