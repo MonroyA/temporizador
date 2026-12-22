@@ -1,10 +1,10 @@
 {
     "version": "1.2.29",
-    "n": 30,
+    "n": 31,
     "archivos": [
         {
             "nombre": "escritorio.html",
-            "sha256": "62fff7a250032cd042eabad053bc2054c0bf64f050b9a9ebd9ec5924afbb492a"
+            "sha256": "ffb58d0203d18bdbfae1a495316b49e5b98ab05f70dd5d7f6da9212a8b9deea0"
         },
         {
             "nombre": "mapa.js",
@@ -16,7 +16,7 @@
         },
         {
             "nombre": "letras.js",
-            "sha256": "3a062f7667b69d3c83072ac47897d0aa059c992619dd9f2493105e14630cc188"
+            "sha256": "f31ac83440deca831c0392c8d90ec734baa509f8050d8d070eec4fca25f45925"
         },
         {
             "nombre": "tour.js",
@@ -32,7 +32,7 @@
         },
         {
             "nombre": "pantalla.html",
-            "sha256": "60846db6c1ae1bb6c2b7d8403b228cd2ae90c299b3fb1c5298b8c5ec7d5658aa"
+            "sha256": "7265ac2072a0b9bff267633f97ca67acf4e23b5c9804afe34984012bd743e121"
         },
         {
             "nombre": "control.html",
@@ -79,5 +79,5 @@
             "sha256": "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
         }
     ],
-    "fecha": "2026-12-22T12:50:43"
+    "fecha": "2026-12-22T13:03:23"
 }
