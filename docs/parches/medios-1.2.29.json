@@ -1,83 +1,83 @@
 {
-    "version":  "1.2.29",
-    "n":  29,
-    "archivos":  [
-                     {
-                         "nombre":  "escritorio.html",
-                         "sha256":  "0590dc5b36ed5201c5b00aa74b8d4ced4959533a56d336dd2499c83e1e8f3b5d"
-                     },
-                     {
-                         "nombre":  "mapa.js",
-                         "sha256":  "261c9b7d50c524cb932dbd0667d0a35af2241bc14d1f4587f62fab3ef9fb7514"
-                     },
-                     {
-                         "nombre":  "anuncios.js",
-                         "sha256":  "84929feca39455e6c64bc803695e8325a13e40d6728112b09e063295f60ffd21"
-                     },
-                     {
-                         "nombre":  "letras.js",
-                         "sha256":  "6fdd6e3309ed7b2337ed45899b4c92a904c9e2cd87f8f99daf29112408b0687b"
-                     },
-                     {
-                         "nombre":  "tour.js",
-                         "sha256":  "885513f0eebdb3e171bcfad1ca42e9a28cbbed488226d55bc1388f1af671328c"
-                     },
-                     {
-                         "nombre":  "presentar.js",
-                         "sha256":  "aa52ff3ab71e76eb86ae602cd47b40e8d9ca742dca09b497d71116b4bd968d63"
-                     },
-                     {
-                         "nombre":  "common.js",
-                         "sha256":  "d25ed1c73431b5ab3506079c13e69392d75c775360b34e25250d292e7e85cf16"
-                     },
-                     {
-                         "nombre":  "pantalla.html",
-                         "sha256":  "d1bcd6f7ee23de3c709d96388e0c0ee96c5cf9ccfe653bfc7ed29cdd79b0c206"
-                     },
-                     {
-                         "nombre":  "control.html",
-                         "sha256":  "b67a05280228195e1a177e68f9250685e171f1c7afd3ea9f656e0585e93a8df1"
-                     },
-                     {
-                         "nombre":  "biblia.js",
-                         "sha256":  "45b5566b4fde3c200c1ddb685b69050c14106f7e5dc1eb1303418fc420dae58b"
-                     },
-                     {
-                         "nombre":  "apuntes.js",
-                         "sha256":  "c1a0ffe41ec6bea8cc7234cc00fd3e64d167bff9b7e4751a7b9d49c36aabc1c1"
-                     },
-                     {
-                         "nombre":  "apuntes-mega.js",
-                         "sha256":  "13495585472a0eab5d8033e475fd56f340bba3170c8bf01d680320a855137dc8"
-                     },
-                     {
-                         "nombre":  "mega.js",
-                         "sha256":  "b69a9ff945cec8d7a156d0c31403b75c378eeee444d36f4da768b14e58c19fba"
-                     },
-                     {
-                         "nombre":  "apuntes-corrector.js",
-                         "sha256":  "e292678c4ad4010add317a8418cb3f2c31b3fe1b4d86a5f0f6c164d0abad34d5"
-                     },
-                     {
-                         "nombre":  "ortografia.js",
-                         "sha256":  "072fd4951796dc3c047a9c9c84f06725689cdd3f8e8364d8c6cf3584171794ed"
-                     },
-                     {
-                         "nombre":  "ortografia-dic.js",
-                         "sha256":  "1228daf631651263bb6f0f740d90ed1c15ab8c9ca98a88a38e5c9d08021e5e3d"
-                     },
-                     {
-                         "nombre":  "obs.js",
-                         "sha256":  "9aeaea61f9deac6700cef07fe615e1c518226241a94d7e23f781be94b3d8d66b"
-                     },
-                     {
-                         "nombre":  "macros.js",
-                         "sha256":  "1f0c7954ecf95b8c40849a46505c2efb43f0a5145351bed6c9d7fc84c65cc443"
-                     },
-                     {
-                         "nombre":  "estudio.js",
-                         "sha256":  "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
-                     }
-                 ],
-    "fecha":  "2026-12-22T10:21:12"
+    "version": "1.2.29",
+    "n": 30,
+    "archivos": [
+        {
+            "nombre": "escritorio.html",
+            "sha256": "62fff7a250032cd042eabad053bc2054c0bf64f050b9a9ebd9ec5924afbb492a"
+        },
+        {
+            "nombre": "mapa.js",
+            "sha256": "261c9b7d50c524cb932dbd0667d0a35af2241bc14d1f4587f62fab3ef9fb7514"
+        },
+        {
+            "nombre": "anuncios.js",
+            "sha256": "84929feca39455e6c64bc803695e8325a13e40d6728112b09e063295f60ffd21"
+        },
+        {
+            "nombre": "letras.js",
+            "sha256": "3a062f7667b69d3c83072ac47897d0aa059c992619dd9f2493105e14630cc188"
+        },
+        {
+            "nombre": "tour.js",
+            "sha256": "885513f0eebdb3e171bcfad1ca42e9a28cbbed488226d55bc1388f1af671328c"
+        },
+        {
+            "nombre": "presentar.js",
+            "sha256": "aa52ff3ab71e76eb86ae602cd47b40e8d9ca742dca09b497d71116b4bd968d63"
+        },
+        {
+            "nombre": "common.js",
+            "sha256": "d25ed1c73431b5ab3506079c13e69392d75c775360b34e25250d292e7e85cf16"
+        },
+        {
+            "nombre": "pantalla.html",
+            "sha256": "60846db6c1ae1bb6c2b7d8403b228cd2ae90c299b3fb1c5298b8c5ec7d5658aa"
+        },
+        {
+            "nombre": "control.html",
+            "sha256": "b67a05280228195e1a177e68f9250685e171f1c7afd3ea9f656e0585e93a8df1"
+        },
+        {
+            "nombre": "biblia.js",
+            "sha256": "45b5566b4fde3c200c1ddb685b69050c14106f7e5dc1eb1303418fc420dae58b"
+        },
+        {
+            "nombre": "apuntes.js",
+            "sha256": "c1a0ffe41ec6bea8cc7234cc00fd3e64d167bff9b7e4751a7b9d49c36aabc1c1"
+        },
+        {
+            "nombre": "apuntes-mega.js",
+            "sha256": "13495585472a0eab5d8033e475fd56f340bba3170c8bf01d680320a855137dc8"
+        },
+        {
+            "nombre": "mega.js",
+            "sha256": "b69a9ff945cec8d7a156d0c31403b75c378eeee444d36f4da768b14e58c19fba"
+        },
+        {
+            "nombre": "apuntes-corrector.js",
+            "sha256": "e292678c4ad4010add317a8418cb3f2c31b3fe1b4d86a5f0f6c164d0abad34d5"
+        },
+        {
+            "nombre": "ortografia.js",
+            "sha256": "072fd4951796dc3c047a9c9c84f06725689cdd3f8e8364d8c6cf3584171794ed"
+        },
+        {
+            "nombre": "ortografia-dic.js",
+            "sha256": "1228daf631651263bb6f0f740d90ed1c15ab8c9ca98a88a38e5c9d08021e5e3d"
+        },
+        {
+            "nombre": "obs.js",
+            "sha256": "9aeaea61f9deac6700cef07fe615e1c518226241a94d7e23f781be94b3d8d66b"
+        },
+        {
+            "nombre": "macros.js",
+            "sha256": "1f0c7954ecf95b8c40849a46505c2efb43f0a5145351bed6c9d7fc84c65cc443"
+        },
+        {
+            "nombre": "estudio.js",
+            "sha256": "8cf95b0e11147ab0f0ad798e72c9ae481d306d6eb838aeb49acb957149e56860"
+        }
+    ],
+    "fecha": "2026-12-22T12:50:43"
 }
