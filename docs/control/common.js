@@ -1844,6 +1844,8 @@ const Timer = (() => {
     setFileDests(list) {
       save({ fileDests: [...new Set((Array.isArray(list) ? list : []).map(Number).filter((n) => n > 0))] });
     },
+    // Qué páginas tiene MeDios (ver PAGINAS, al final): las PCs de la red se ponen al día.
+    setPaginas(p) { if (/^[\w.·-]{1,30}$/.test(String(p || ''))) save({ paginas: String(p) }); },
     // Salida por la red (la laptop con Letras remoto): avisa por el servidor si ya tiene cargado el
     // video que va a arrancar (las de este PC lo dicen por BroadcastChannel). Ver esperarArranque.
     setArranqueRed(donde, d) {
@@ -2911,3 +2913,34 @@ function formatHMS(totalSecs) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
+
+// ---- Páginas al día en las PCs de la red ----
+// Letras remoto (la laptop) y las tablets cargan sus páginas desde MeDios. Cuando MeDios aplica un
+// parche, su ventana principal anota aquí qué páginas tiene; las de la red que tengan otras se
+// recargan solas (sin cortar un video que esté pasando). publicar-parche.ps1 cambia este número.
+const PAGINAS = '1.2.29·29';
+(function paginasAlDia() {
+  if (typeof window === 'undefined' || typeof location === 'undefined' || window.top !== window || window.MEDIOS_SALA) return;
+  const principal = !EN_RED && window.desktop && /^\/escritorio/.test(location.pathname) && !/modo=letras/.test(location.search);
+  if (principal) {
+    setTimeout(function anotar() {
+      if (!Timer.state || Timer.state.paginas === PAGINAS) return;
+      if (Timer.actions.setPaginas) Timer.actions.setPaginas(PAGINAS);
+    }, 3000);
+    return;
+  }
+  if (!EN_RED) return;
+  const revisar = () => {
+    const p = Timer.state && Timer.state.paginas;
+    if (!p || p === PAGINAS) return;
+    // Un video que está pasando (que no sea un fondo que se repite) no se corta: se espera.
+    if ([...document.querySelectorAll('video')].some((v) => !v.paused && !v.loop && !v.ended)) return;
+    const k = 'medios-recarga-' + p;
+    const veces = Number(sessionStorage.getItem(k)) || 0;
+    if (veces >= 2) return; // si aun así no cambia, no se insiste
+    sessionStorage.setItem(k, String(veces + 1));
+    location.reload();
+  };
+  Timer.onChange(revisar);
+  setInterval(revisar, 5000);
+})();
