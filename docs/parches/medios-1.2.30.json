@@ -1,0 +1,27 @@
+{
+    "version":  "1.2.30",
+    "n":  1,
+    "archivos":  [
+                     {
+                         "nombre":  "common.js",
+                         "sha256":  "fa4775c4058c72aa7cecab00451068a651f44c6f432481715b06f1631c224bba"
+                     },
+                     {
+                         "nombre":  "escritorio.html",
+                         "sha256":  "27295fdf039734928df7d8d02a33e3a65c3b64507224ab02ae0d59395a6ca53c"
+                     },
+                     {
+                         "nombre":  "letras.js",
+                         "sha256":  "f31ac83440deca831c0392c8d90ec734baa509f8050d8d070eec4fca25f45925"
+                     },
+                     {
+                         "nombre":  "obs.js",
+                         "sha256":  "6df4ba9ce283c3f3950a8d4fcdcba6860540aa973f4199bece8c55c02b81c204"
+                     },
+                     {
+                         "nombre":  "pantalla.html",
+                         "sha256":  "8ec06d6214517ba0acfe32d445df82c8b85823fc49257d165f40c6d4ba4cb8c8"
+                     }
+                 ],
+    "fecha":  "2026-12-23T18:18:17"
+}
