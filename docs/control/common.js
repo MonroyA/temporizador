@@ -1344,10 +1344,13 @@ const Timer = (() => {
   // Biblia…) usa la conexión de esa ventana en vez de abrir la suya: el navegador solo permite
   // 6 conexiones a la vez con el servidor y, con varias salidas, las últimas se quedaban sin
   // datos (salían en negro).
+  // Una prueba de macro (?ensayo): dibuja una copia (MDEnsayo), no lo que está en vivo, y no guarda nada.
+  let ensayo = false;
+  try { ensayo = /[?&]ensayo\b/.test(location.search) || (window.parent !== window && !!window.parent.__ensayo); if (ensayo) window.__ensayo = true; } catch { /* sin ventana */ }
   let host = null;
   try {
     const p = window.parent;
-    if (p !== window && p.location.origin === location.origin && p.Timer && p.Timer.subscribe) host = p.Timer;
+    if (p !== window && p.location.origin === location.origin && p.Timer && p.Timer.subscribe) host = (ensayo && p.MDEnsayo) || p.Timer;
   } catch { /* otra página */ }
 
   const now = () => (host ? host.now() : Date.now() + offset);
@@ -1435,6 +1438,7 @@ const Timer = (() => {
     const timer = setTimeout(() => abort.abort(), 4000);
     try {
       const res = await fetch('/api/state', { cache: 'no-store', signal: abort.signal, ...options });
+      if (res.status === 403) throw Object.assign(new Error('Equipo no autorizado'), { sinPermiso: true });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       apply(data, sentAt, performance.now() - t0);
@@ -1453,6 +1457,7 @@ const Timer = (() => {
     const es = new EventSource('/api/events');
     es.onmessage = (e) => { try { receive(JSON.parse(e.data)); eventsAlive = true; } catch { /* mensaje dañado */ } };
     es.onerror = () => { eventsAlive = false; }; // el navegador se reconecta solo
+    es.addEventListener('permiso', () => revisarPermiso());
   }
 
   async function poll() {
@@ -1470,6 +1475,7 @@ const Timer = (() => {
   // dispositivo no deshace lo que otro acaba de cambiar en otro campo. Si falla la red,
   // el cambio queda pendiente y se reintenta hasta que llega (no se pierde).
   function save(patch) {
+    if (ensayo) return;
     state = { ...state, ...patch };
     pending = { ...(pending || {}), ...patch };
     if (peers) peers.postMessage(patch);
@@ -1479,7 +1485,7 @@ const Timer = (() => {
 
   // Dentro del PC, cada cambio llega al instante a las salidas y vistas abiertas, sin esperar
   // al siguiente sondeo. Se mantiene un momento hasta que el servidor lo tenga confirmado.
-  const peers = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('temporizador-estado') : null;
+  const peers = !ensayo && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('temporizador-estado') : null;
   let peerPatch = null;
   let peerTimer;
   if (peers) {
@@ -1490,6 +1496,20 @@ const Timer = (() => {
       peerTimer = setTimeout(() => { peerPatch = null; }, 1000);
       notify();
     };
+  }
+
+  // «Equipos autorizados» (Ajustes de MeDios): si este equipo ya no puede manejarlo, su página se
+  // recarga y MeDios le muestra cómo pedir permiso. Las pantallas (/pantalla) solo miran: siguen igual.
+  const soloMira = /^\/pantalla/.test(location.pathname);
+  let revisando = false;
+  async function revisarPermiso() {
+    if (soloMira || SALA || !remote || revisando) return;
+    revisando = true;
+    try {
+      const p = await (await fetch('/api/equipo', { cache: 'no-store' })).json();
+      if (p.on && !p.autorizado) { window.top.location.reload(); return; }
+    } catch { /* sin conexión: se revisa con el siguiente cambio */ }
+    revisando = false;
   }
 
   let retryMs = 300;
@@ -1505,7 +1525,9 @@ const Timer = (() => {
       });
       sending = null;
       retryMs = 300;
-    } catch {
+    } catch (e) {
+      // Sin permiso: el cambio se descarta (no se reintenta) y se vuelve a lo que dice MeDios.
+      if (e && e.sinPermiso) { sending = null; pending = null; request().catch(() => {}); revisarPermiso(); return; }
       pending = { ...sending, ...(pending || {}) };
       sending = null;
       online = false;
@@ -2757,8 +2779,12 @@ const PPT_ID = 'ppt';
 // ---- Señal en vivo ya abierta (sobre todo el ATEM Mini) ----
 // Abrir una cámara o el ATEM por USB tarda (Windows tiene que arrancar el dispositivo: medio segundo
 // o más). Cada salida deja la señal abierta y, al ponerla, solo toma una copia: aparece casi al
-// instante. El ATEM se queda abierto siempre (y se abre apenas se conecta); las demás cámaras se
-// sueltan 2 minutos después de dejar de usarlas, para no dejar encendida una cámara sin motivo.
+// instante. Las cámaras se sueltan 2 minutos después de dejar de usarlas.
+// El ATEM es distinto porque OBS también lo usa: si MeDios lo toma primero, OBS se queda sin señal
+// (al revés sí funcionan los dos). Por eso MeDios solo lo abre por adelantado, y lo deja abierto,
+// cuando OBS ya está abierto y conectado; si no, lo toma al ponerlo en una salida y lo suelta al quitarlo.
+let obsListo = false; // lo avisa la ventana principal (obs.js)
+const obsCanal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('medios-obs') : null;
 const senalesAbiertas = new Map(); // clave -> { p: Promise<MediaStream>, usado, atem }
 const esAtemNombre = (l) => /blackmagic|atem/i.test(l || '');
 function senalClave(src) {
@@ -2791,13 +2817,14 @@ function senalViva(src) {
 function soltarSenalesViejas(enUso) {
   for (const [k, e] of senalesAbiertas) {
     if (enUso && enUso.has(k)) { e.usado = Date.now(); continue; }
-    if (e.atem || Date.now() - e.usado < 120000) continue;
+    if (e.atem ? obsListo : Date.now() - e.usado < 120000) continue;
     senalesAbiertas.delete(k);
     e.p.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {});
   }
 }
-// Abre el ATEM por adelantado (al abrir la salida y cada vez que se conecta algo por USB).
+// Abre el ATEM por adelantado (cuando OBS ya lo tiene y cada vez que se conecta algo por USB).
 async function prepararAtem() {
+  if (!obsListo) return;
   try {
     const lista = await navigator.mediaDevices.enumerateDevices();
     for (const d of lista) {
@@ -2877,6 +2904,61 @@ function anotVista(W, H, SW, SH, fit, z) {
 function anotCss(v) {
   return v.k === 1 && !v.tx && !v.ty ? 'none' : `translate(${v.tx.toFixed(2)}px, ${v.ty.toFixed(2)}px) scale(${v.k.toFixed(4)})`;
 }
+// Al ampliar una diapositiva: la misma en 4K u 8K (escritorio/presentacion.js) encima de la original,
+// para que no se vea pixeleada. La original no se cambia: sigue mandando en el tamaño y en las marcas.
+// Solo se carga la que hace falta para los puntos que ocupa aquí, y aparece cuando ya está lista.
+function anotNitida(img, v, css, url) {
+  const p = /^(\/ppt\/[a-z0-9]+\/\d+)\.jpg$/.exec(url || '');
+  let g = img._nitida;
+  if (g && g.url !== url) { g.quitar(); g = null; }
+  if (!p || !v || css === 'none') { if (g) g.quitar(true); return; }
+  if (!g) {
+    g = img._nitida = { url, el: null, nivel: 0, pide: 0, faltan: 0, cambio: 0, css: '' };
+    g.quitar = (suave) => {
+      if (img._nitida === g) img._nitida = null;
+      clearTimeout(g.t); g.fin = true;
+      const el = g.el;
+      if (!el) return;
+      if (suave) { el.style.transform = ''; setTimeout(() => el.remove(), 650); } else el.remove();
+    };
+  }
+  if (g.css !== css) { g.css = css; g.cambio = Date.now(); }
+  if (g.el) g.el.style.transform = css;
+  const puntos = (v.bw * v.k * (window.devicePixelRatio || 1)) / (img.naturalWidth || 1920);
+  g.quiere = puntos > 2.2 ? 4 : puntos > 1.1 ? 2 : 0;
+  const pedir = () => {
+    if (g.fin || g.pide || g.nivel >= g.quiere) return;
+    const x = g.nivel ? 4 : 2; // primero la de 4K (llega antes) y luego la de 8K
+    g.pide = x;
+    const el = new Image();
+    el.className = 'nitida';
+    el.alt = '';
+    el.style.objectFit = getComputedStyle(img).objectFit;
+    el.src = `${p[1]}@${x}.jpg`;
+    el.decode().then(() => {
+      // Se pone cuando la imagen ya está quieta: así las dos coinciden siempre.
+      const poner = () => {
+        if (g.fin) return;
+        if (!img.isConnected) { g.quitar(); return; }
+        const falta = g.cambio + 650 - Date.now();
+        if (falta > 0) { g.t = setTimeout(poner, falta); return; }
+        el.style.transform = g.css;
+        (g.el || img).after(el);
+        const viejo = g.el;
+        g.el = el; g.nivel = x; g.pide = 0;
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('lista')));
+        if (viejo) setTimeout(() => viejo.remove(), 400);
+        pedir();
+      };
+      poner();
+    }, () => {
+      // PowerPoint todavía no la saca: se intenta de nuevo (y si no llega, queda la original).
+      g.pide = 0;
+      if (!g.fin && ++g.faltan < 40) g.t = setTimeout(pedir, 1500);
+    });
+  };
+  pedir();
+}
 // De un punto de la caja (px, py) a píxeles de la imagen.
 function anotAImagen(px, py, W, H, SW, SH, v) {
   const bx = SW / 2 + (px - SW / 2 - v.tx) / v.k;
@@ -2918,7 +3000,7 @@ function formatHMS(totalSecs) {
 // Letras remoto (la laptop) y las tablets cargan sus páginas desde MeDios. Cuando MeDios aplica un
 // parche, su ventana principal anota aquí qué páginas tiene; las de la red que tengan otras se
 // recargan solas (sin cortar un video que esté pasando). publicar-parche.ps1 cambia este número.
-const PAGINAS = '1.2.29·29';
+const PAGINAS = '1.2.30·2';
 (function paginasAlDia() {
   if (typeof window === 'undefined' || typeof location === 'undefined' || window.top !== window || window.MEDIOS_SALA) return;
   const principal = !EN_RED && window.desktop && /^\/escritorio/.test(location.pathname) && !/modo=letras/.test(location.search);
