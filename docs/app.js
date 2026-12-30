@@ -34,6 +34,8 @@ if (REPORTE) {
 // ---- Íconos de línea (minimalistas, mismo trazo en toda la app) ----
 // ic('nombre') devuelve el SVG; toma el color del texto donde va.
 const ICON_PATHS = {
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   wifiOff: '<path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.3-1.7M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 11.1 5"/><path d="M12 20h.01"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -3302,6 +3304,27 @@ const INK_TOOLS = {
 };
 // mode: 'chart' (fotos, PDF y acordes) o 'letra' (solo la letra por partes, en grande).
 const LYR_SIZE_KEY = 'listas-letra-tam';
+// «Mi forma de ver»: cómo abre cada quien las listas enviadas en este teléfono.
+const VER_KEY = 'listas-ver';
+const VER_MODOS = [['chart', 'Solo chart', 'Acordes y partituras', 'score'], ['letra', 'Solo letra', 'La letra grande, por partes', 'type'], ['lista', 'Completa', 'La lista con todo: tonos, videos e indicaciones', 'list']];
+function verPref() { try { const v = localStorage.getItem(VER_KEY); return VER_MODOS.some(([k]) => k === v) ? v : ''; } catch { return 'lista'; } }
+function setVerPref(v) { try { localStorage.setItem(VER_KEY, v); } catch { /* sin almacenamiento */ } }
+// Se pregunta una sola vez, al abrir la primera lista enviada. Si se cierra sin elegir, queda «Completa».
+function askVer(done) {
+  setVerPref('lista');
+  openSheet(`<h2>¿Cómo quieres ver las listas?</h2><p class="muted small ver-sub">Así se abrirán en este teléfono. Puedes cambiarlo en Mi cuenta.</p>
+    <div class="ver-ops">${VER_MODOS.map(([k, n, d, i], x) => `<button type="button" class="date-row ver-op enter" style="--i:${x}" data-ver="${k}"><span class="d">${ic(i)}</span><span class="t"><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`, (sh) => {
+    sh.querySelector('.ver-ops').onclick = (e) => {
+      const b = e.target.closest('[data-ver]');
+      if (!b) return;
+      setVerPref(b.dataset.ver);
+      if ($('svView')) $('svView').querySelectorAll('button').forEach((x) => x.classList.toggle('pref', x.dataset.vm === b.dataset.ver));
+      haptic();
+      b.classList.add('sel');
+      setTimeout(() => { closeSheet(); done(b.dataset.ver); }, 200);
+    };
+  });
+}
 function openChartReader({ songIds, start = 0, keys = {}, onClose, mode = 'chart', date = '' }) {
   const inkDate = date || today();
   closeChartReader(true);
@@ -3313,7 +3336,7 @@ function openChartReader({ songIds, start = 0, keys = {}, onClose, mode = 'chart
   try { lyrSize = Number(localStorage.getItem(LYR_SIZE_KEY)) || 20; } catch { /* sin almacenamiento */ }
   el.style.setProperty('--lyr', lyrSize + 'px');
   const chart = mode !== 'letra';
-  el.innerHTML = `<div class="cr-top"><button class="cr-back" data-crback>‹ Lista</button><div class="cr-title"><b></b><small></small></div>${mode === 'letra' ? '<button class="cr-size" data-crsize="-2" aria-label="Letra más pequeña">A−</button><button class="cr-size" data-crsize="2" aria-label="Letra más grande">A+</button>' : '<button class="cr-inkbtn" data-crink aria-label="Marcar y escribir notas">' + ic('pencil') + '</button>'}<div class="cr-trseg" role="group" aria-label="Tono del chart" hidden><button data-crorig="1"></button><button data-crorig="0"></button></div><span class="cr-key"></span></div>
+  el.innerHTML = `<div class="cr-top"><button class="cr-back" data-crback>‹ Lista</button><button type="button" class="cr-title" data-crmenu aria-haspopup="true" aria-expanded="false"${ids.length > 1 ? '' : ' disabled'}><span class="cr-tl"><b></b>${ids.length > 1 ? ic('chevron') : ''}</span><small></small></button>${mode === 'letra' ? '<button class="cr-size" data-crsize="-2" aria-label="Letra más pequeña">A−</button><button class="cr-size" data-crsize="2" aria-label="Letra más grande">A+</button>' : '<button class="cr-inkbtn" data-crink aria-label="Marcar y escribir notas">' + ic('pencil') + '</button>'}<div class="cr-trseg" role="group" aria-label="Tono del chart" hidden><button data-crorig="1"></button><button data-crorig="0"></button></div><span class="cr-key"></span></div>
     <div class="cr-stage"><button class="cr-zoomreset" data-crzoom1 hidden>${ic('refresh')} 100%</button></div>
     ${chart ? `<div class="cr-tools" hidden>
       ${Object.entries(INK_TOOLS).map(([k, t], n) => `<button type="button" data-tool="${k}" class="${n ? '' : 'on'}" aria-label="${k}"><i style="background:${t.c}${t.hl ? ';opacity:.6;height:10px;border-radius:3px' : ''}"></i></button>`).join('')}
@@ -3326,6 +3349,38 @@ function openChartReader({ songIds, start = 0, keys = {}, onClose, mode = 'chart
     <div class="cr-nav"><button data-crgo="-1" aria-label="Anterior">‹</button><div class="cr-strip">${ids.map((id, i) => `<button data-crto="${i}">${i + 1}</button>`).join('')}</div><button data-crgo="1" aria-label="Siguiente">›</button></div>`;
   document.body.appendChild(el);
   const stage = el.querySelector('.cr-stage');
+  // Tocar el nombre del canto despliega el listado; al elegir uno, el lector pasa a ese canto.
+  let menu = null;
+  function cerrarMenu() {
+    if (!menu) return;
+    const m = menu;
+    menu = null;
+    m.classList.remove('open');
+    el.querySelector('.cr-title').setAttribute('aria-expanded', 'false');
+    setTimeout(() => m.remove(), 260);
+  }
+  function abrirMenu() {
+    if (menu) { cerrarMenu(); return; }
+    if (inking) setInking(false);
+    menu = document.createElement('div');
+    menu.className = 'cr-menu';
+    menu.style.top = el.querySelector('.cr-top').offsetHeight + 'px';
+    menu.innerHTML = `<div class="cr-mlist">${ids.map((id, i) => { const s = songById(id) || {}; const k = keys[id] || s.key || ''; return `<button type="button" class="${i === cur ? 'on' : ''}" data-crpick="${i}"${i === cur ? ' aria-current="true"' : ''}><i>${i + 1}</i><span><b>${esc(s.title || 'Canto')}</b>${s.author ? `<small>${esc(s.author)}</small>` : ''}</span>${k ? `<em>${esc(k)}</em>` : ''}</button>`; }).join('')}</div>`;
+    menu.onclick = (e) => {
+      e.stopPropagation();
+      const b = e.target.closest('[data-crpick]');
+      if (b) { const j = Number(b.dataset.crpick); show(j, j > cur ? 1 : -1); }
+      haptic(6);
+      cerrarMenu();
+    };
+    el.appendChild(menu);
+    el.querySelector('.cr-title').setAttribute('aria-expanded', 'true');
+    const act = menu.querySelector('.on');
+    if (act) act.scrollIntoView({ block: 'nearest' });
+    void menu.offsetWidth;
+    menu.classList.add('open');
+    haptic(6);
+  }
   const built = new Map();
   let cur = -1;
   // false: cada chart se ve en el tono de la lista; true: tal como se subió.
@@ -3343,7 +3398,9 @@ function openChartReader({ songIds, start = 0, keys = {}, onClose, mode = 'chart
       // Solo la letra: cada parte con su color y cada diapositiva separada.
       const s = songById(id) || {};
       const secs = sectionsOf(s.text);
-      box.innerHTML = secs.map((x) => `<div class="cr-sec">${x.name ? secChip(x.name) : ''}${x.body.split(/\n\s*\n/).filter((t) => t.trim()).map((t) => `<div class="cr-lyr k-${secKind(x.name)}">${esc(t.trim())}</div>`).join('')}</div>`).join('')
+      // Cada parte es un bloque: su nombre en color y la letra limpia. El coro resalta; lo que va todo
+      // entre paréntesis («Piano solo…») es una indicación y se ve más discreto.
+      box.innerHTML = secs.map((x) => `<section class="ly k-${secKind(x.name)}${secKind(x.name) === 'coro' ? ' ly-coro' : ''}">${x.name ? `<h3>${esc(x.name)}</h3>` : ''}<div class="ly-b">${x.body.split(/\n\s*\n/).filter((t) => t.trim()).map((t) => `<p${/^\s*\([^()]*\)\s*$/.test(t) ? ' class="ly-ind"' : ''}>${esc(t.trim())}</p>`).join('')}</div></section>`).join('')
         || '<div class="cr-msg">Este canto aún no tiene letra.</div>';
       return;
     }
@@ -3644,6 +3701,8 @@ function openChartReader({ songIds, start = 0, keys = {}, onClose, mode = 'chart
   }
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-crback]')) { closeChartReader(); return; }
+    if (e.target.closest('[data-crmenu]')) { abrirMenu(); return; }
+    cerrarMenu();
     if (e.target.closest('[data-crink]')) { setInking(!inking); return; }
     const ob = e.target.closest('[data-crorig]');
     if (ob) {
@@ -3712,8 +3771,13 @@ function viewService(date, selId) {
   const val = (it, k) => it[k] || itemSong(it)[k] || '';
   // Moderadores: todo. Colaborador: solo SU lista; en las de otros (y los participantes) solo
   // ve y comenta.
-  const canEdit = () => canEditList(svc());
-  const canAdd = () => canEditList(svc());
+  // «Programa»: la lista ya enviada se ve limpia, solo para usarla. Editar está en «···» (editing).
+  let editing = false;
+  let wasProg = null;
+  const prog = () => servicesLoaded && sent(svc()) && !editing;
+  const porEnviar = () => { const s = svc(); return canEditList(s) && sent(s) && !!s.changedAt && s.changedAt > (s.sentAt || 0); };
+  const canEdit = () => canEditList(svc()) && !prog();
+  const canAdd = canEdit;
   try { sessionStorage.setItem(LAST_KEY, date); } catch { /* sin almacenamiento */ }
   let seenSaved = false;
   // Al salir de la lista, queda anotado lo último que se vio.
@@ -3723,6 +3787,7 @@ function viewService(date, selId) {
   // «Letra» (los dos últimos, a pantalla completa con los cantos en orden).
   $('view').innerHTML = `${hero({ title: niceDate(date), back: '#/', compact: true })}<div class="sheetbody" style="padding-bottom:calc(var(--nav-h) + 40px)">
     <button class="avatar-float" data-go="#/cuenta">${face(me)}</button>
+    <div id="svHead"></div>
     <div class="tabs view-sel" id="svView"><button data-vm="lista" class="on">${ic('list')} Lista</button><button data-vm="chart">${ic('score')} Chart</button><button data-vm="letra">${ic('type')} Letra</button></div>
     <div id="svSteps"></div>
     <div class="modes" id="svModes"></div>
@@ -3769,14 +3834,68 @@ function viewService(date, selId) {
     } catch (e) { toast(e && e.code === 'permission-denied' ? 'No tienes permiso para cambiar esta lista' : 'No se pudo deshacer: revisa la conexión'); }
   }
 
+  // Pasa de «Programa» a edición (y al revés): cierra el canto abierto y lo nuevo aparece suave.
+  function syncProg() {
+    if (!servicesLoaded) return;
+    if (wasProg === null) editing = porEnviar();
+    const p = prog();
+    if (p === wasProg) return;
+    const cambio = wasProg !== null;
+    wasProg = p;
+    const body = $('svHead').parentElement;
+    body.classList.toggle('sv-prog', p);
+    $('view').querySelector('.hero').classList.toggle('sin-titulo', p);
+    if (!p) placeTabs($('svView'), false);
+    if (!cambio) return;
+    if (sel) { sel = null; history.replaceState(null, '', `#/s/${date}`); }
+    if ($('svDetail')) $('svDetail').remove();
+    if (body.animate && !reducedMotion()) [...body.children].filter((x) => x.offsetHeight).forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 40, fill: 'backwards', easing: 'cubic-bezier(.22,1,.36,1)' }));
+  }
+  function menuLista() {
+    const op = (k, i, n, d, cls = '') => `<button type="button" class="date-row${cls}" data-mn="${k}"><span class="d">${ic(i)}</span><span class="t"><b>${n}</b><small>${d}</small></span></button>`;
+    openSheet(`<h2>Editar la lista</h2><div class="ver-ops mn-ops">
+      ${op('cantos', 'list', 'Cantos', 'Orden, tonos y referencias')}
+      ${op('mas', 'plus', 'Agregar cantos', 'De la biblioteca o uno nuevo')}
+      ${op('nota', 'message', 'Indicaciones', 'Lo que el equipo lee arriba')}
+      ${op('datos', 'pencil', 'Servicio', 'Nombre y quién ministra')}
+      ${op('borrar', 'trash', 'Eliminar la lista', 'Se quita para todo el equipo', ' mn-del')}</div>`, (sh) => {
+      sh.querySelector('.mn-ops').onclick = (e) => {
+        const b = e.target.closest('[data-mn]');
+        if (!b) return;
+        haptic(6);
+        const k = b.dataset.mn;
+        if (k === 'nota') { editIndicaciones(date); return; }
+        if (k === 'datos') { editService(date); return; }
+        closeSheet(k === 'borrar');
+        if (k === 'cantos') { editing = true; renderHead(); renderList(); scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+        if (k === 'mas') go(`#/s/${date}/cantos`);
+        if (k === 'borrar') confirmDeleteList(date);
+      };
+    });
+  }
+  function renderProg(s) {
+    const d = parseKey(date).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+    $('svSteps').innerHTML = '';
+    $('svModes').innerHTML = '';
+    $('svHead').innerHTML = `<div class="pg-top"><div class="pg-t"><h2>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</h2><p>${esc(s.title || 'Servicio')}${s.leaderName ? ` · ${ic('mic')} <b>${esc(s.leaderName)}</b>` : ''}</p></div>
+      ${canEditList(s) ? `<button type="button" class="pg-more" data-progmenu aria-label="Editar la lista">${ic('dots')}</button>` : ''}</div>
+      ${s.note ? `<div class="pg-ind">${indTexto(s.note)}</div>` : ''}`;
+    $('svNote').innerHTML = porEnviar() ? `<div class="pg-send"><span>Tienes cambios sin enviar</span><div class="send-row"><button class="btn" data-sendlist>${ic('send')} Enviar cambios</button>${s.sentSnap ? `<button class="btn ghost" data-cancelchg>${ic('undo')} Cancelar cambios</button>` : ''}</div></div>` : '';
+    const p = verPref();
+    $('svView').querySelectorAll('button').forEach((b) => b.classList.toggle('pref', b.dataset.vm === p));
+  }
+
   function renderHead() {
     const s = svc();
+    syncProg();
+    if (prog()) { renderProg(s); return; }
+    $('svHead').innerHTML = '';
     const isOwner = s.by === user.uid;
     // Recién creada por quien la está armando: se ve que es el paso 3.
     $('svSteps').innerHTML = isOwner && canCreate() && !sent(s) ? stepsBar(3) + '<div class="hello" style="margin-bottom:8px">Paso 3 de 3 · toca cada alabanza para su tono y referencia</div>' : '';
-    $('svModes').innerHTML = statusPill(s)
-      + (s.sentAt && sent(s) ? `<span class="small muted">${new Date(s.sentAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : '')
-      + (canEditList(s) ? '<span style="margin-left:auto;display:flex;gap:6px"><button class="mode plain" data-editsvc>' + ic('pencil') + ' Editar</button><button class="mode plain danger" data-delsvc>' + ic('trash') + ' Eliminar</button></span>' : '');
+    $('svModes').innerHTML = (sent(s) && canEditList(s) ? '<button class="mode plain pg-done" data-progdone>' + ic('check') + ' Listo</button>' : statusPill(s))
+      + (s.sentAt && sent(s) && !canEditList(s) ? `<span class="small muted">${new Date(s.sentAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : '')
+      + (canEditList(s) ? '<span style="margin-left:auto;display:flex;gap:6px">' + '<button class="mode plain" data-editsvc>' + ic('pencil') + ' Editar</button><button class="mode plain danger" data-delsvc>' + ic('trash') + ' Eliminar</button></span>' : '');
     // Quien arma la lista (o un moderador) la envía; llega como aviso a los moderadores.
     const canSend = (isOwner && canCreate()) || isMod();
     const changed = sent(s) && s.changedAt && s.changedAt > (s.sentAt || 0);
@@ -3952,7 +4071,7 @@ function viewService(date, selId) {
       : [];
     // Si lo único que cambió es cuál referencia está marcada (video o audio), no se rehace nada:
     // así el video no se recarga ni la pantalla parpadea.
-    const sig = JSON.stringify([{ ...it, refType: undefined }, canEdit(it), itemSong(it).key, itemSong(it).youtube]);
+    const sig = JSON.stringify([{ ...it, refType: undefined }, canEdit(it), prog(), itemSong(it).key, itemSong(it).youtube]);
     if ($('svDetail').dataset.item === it.id && $('svDetail').dataset.sig === sig && $('dtRefTabs')) {
       showRef(refTypeOf(it), false);
       return;
@@ -3963,6 +4082,20 @@ function viewService(date, selId) {
     const song = itemSong(it);
     const yt = ytId(val(it, 'youtube'));
     const k = val(it, 'key');
+    const conAudio = !!it.audioId;
+    if (prog()) {
+      // En «Programa», solo lo que se usa: su chart, su letra y la referencia que tenga.
+      $('svDetail').innerHTML = `<div class="pg-open"><button type="button" data-svread="chart">${ic('score')} Chart</button><button type="button" data-svread="letra">${ic('type')} Letra</button></div>
+        ${song.key && song.key !== k ? `<div class="pg-orig">Tono original <b>${esc(song.key)}</b></div>` : ''}
+        ${yt || conAudio ? `<div class="pg-ref"><div class="tabs ref-tabs" id="dtRefTabs"${yt && conAudio ? '' : ' style="display:none"'}><button type="button" data-ref="youtube" class="${refTypeOf(it) === 'youtube' ? 'on' : ''}">${ic('play')} Video</button><button type="button" data-ref="audio" class="${refTypeOf(it) === 'audio' ? 'on' : ''}">${ic('mic')} Audio nuestro</button></div>
+        <div id="dtRefYt" hidden>${!yt ? '' : navigator.onLine ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : `<div class="small muted">${ic('wifiOff')} El video de YouTube necesita internet.</div>`}</div>
+        <div id="dtRefAudio" hidden></div></div>` : '<div class="small muted pg-sin">Este canto no tiene referencia.</div>'}`;
+      if (!yt && !conAudio) return;
+      if (conAudio) renderAudioRef(it);
+      $('dtRefTabs').onclick = (e) => { const b = e.target.closest('[data-ref]'); if (b && !b.classList.contains('on')) { showRef(b.dataset.ref, true); haptic(5); } };
+      showRef(!yt ? 'audio' : !conAudio ? 'youtube' : refTypeOf(it), false);
+      return;
+    }
     $('svDetail').innerHTML = `
       ${it.byName ? `<div class="small muted" style="margin:0 2px 8px">Agregado por ${esc(it.byName)}</div>` : ''}
       <div class="field"><div class="lab">${ic('play')} Referencia</div>
@@ -3974,7 +4107,7 @@ function viewService(date, selId) {
         ${canEdit(it) ? `<div class="keys">${KEYS.map((x) => `<button data-key="${x}" class="${k.replace('m', '') === x ? 'on' : ''}">${x}</button>`).join('')}</div>
         <div class="keyline"><button class="mode${/m$/.test(k) ? ' on' : ''}" data-minor>Menor</button><span class="small muted">${song.key && song.key !== k ? 'Original: ' + esc(song.key) : ''}</span></div>` : ''}</div>
       ${it.songId ? `<div class="field"><div class="lab">${ic('file')} Charts, partituras y letra</div><button class="btn ghost" data-go="#/cantos" data-songopen="${it.songId}">Abrir el canto</button></div>` : ''}
-      ${canEditList(svc()) ? `<div class="reorder"><button data-move="-1">↑ Subir</button><button data-move="1">↓ Bajar</button></div>` : ''}
+      ${canEdit() ? `<div class="reorder"><button data-move="-1">↑ Subir</button><button data-move="1">↓ Bajar</button></div>` : ''}
       ${canEdit(it) ? '<button class="btn red" style="margin-top:12px" data-delitem>Quitar de esta lista</button>' : ''}`;
     renderAudioRef(it);
     // Video o audio: cualquiera puede mirar las dos; quien edita la lista elige cuál queda marcada.
@@ -4019,8 +4152,13 @@ function viewService(date, selId) {
       if (canEditList(svc())) go(`#/s/${date}/cantos`); else pickSong(date, items);
       return;
     }
+    if (t.closest('[data-progmenu]')) { haptic(6); menuLista(); return; }
+    if (t.closest('[data-progdone]')) { haptic(8); editing = false; renderHead(); renderList(); scrollTo(0, 0); return; }
+    const rd = t.closest('[data-svread]');
+    if (rd) { haptic(6); abrirLector(rd.dataset.svread); return; }
     if (t.closest('[data-sendlist]')) {
       const s = svc();
+      editing = false;
       const again = sent(s);
       // Se guarda cómo quedó la lista al enviarla: «Cancelar cambios» vuelve a esto.
       await busy(t.closest('[data-sendlist]'), api.saveService(date, { status: 'enviada', sentAt: Date.now(), sentBy: user.uid, sentSnap: listSnap(s) }));
@@ -4142,8 +4280,21 @@ function viewService(date, selId) {
   };
   renderOffline();
 
+  // «Mi forma de ver»: al entrar a una lista ya enviada se abre sola en Chart o Letra. Se queda
+  // completa si aún se está armando, si le faltan cambios por enviar o si se entró a un canto.
+  let verListo = !!selId;
+  let itemsListos = false;
+  function abrirEnMiForma() {
+    if (verListo || !itemsListos || !servicesLoaded) return;
+    verListo = true;
+    if (!sent(svc()) || porEnviar() || !items.length || $('sheetBg').classList.contains('open')) return;
+    const p = verPref();
+    if (!p) askVer((v) => { if (v !== 'lista') abrirLector(v); });
+    else if (p !== 'lista') abrirLector(p);
+  }
+
   renderHead();
-  viewSubs.push(onServices(() => { renderHead(); renderList(); }));
+  viewSubs.push(onServices(() => { renderHead(); renderList(); abrirEnMiForma(); }));
   viewSubs.push(api.watchItems(date, (list) => {
     // Mantiene al día lo que se está escribiendo: solo se rehace el detalle si cambió algo de él.
     const before = JSON.stringify(items.find((x) => x.id === sel) || null);
@@ -4161,19 +4312,24 @@ function viewService(date, selId) {
     const pack = offPack(date);
     if (pack && navigator.onLine && items.some((it) => it.songId && !pack.songs.includes(it.songId))) doOffline(true);
     else renderOffline();
+    itemsListos = true;
+    abrirEnMiForma();
   }));
   viewSubs.push(() => { if (commentsOff) commentsOff(); });
   // «Chart» y «Letra»: el lector a pantalla completa con los cantos de esta lista en orden.
-  $('svView').onclick = (e) => {
-    const b = e.target.closest('[data-vm]');
-    if (!b || b.dataset.vm === 'lista') return;
-    $('svView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  function abrirLector(modo) {
+    if (!$('svView')) return;
+    $('svView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.vm === modo));
     const keys = Object.fromEntries(items.map((it) => [it.songId, val(it, 'key')]));
     const start = Math.max(0, items.findIndex((it) => it.id === sel));
     setTimeout(() => openChartReader({
-      songIds: items.map((it) => it.songId), start, keys, mode: b.dataset.vm, date,
+      songIds: items.map((it) => it.songId), start, keys, mode: modo, date,
       onClose: () => { if ($('svView')) $('svView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.vm === 'lista')); },
     }), 120);
+  }
+  $('svView').onclick = (e) => {
+    const b = e.target.closest('[data-vm]');
+    if (b && b.dataset.vm !== 'lista') abrirLector(b.dataset.vm);
   };
   viewSubs.push(() => closeChartReader(true));
 }
@@ -5216,6 +5372,9 @@ function viewAccount() {
     <div class="tabs" id="acViewAs" style="margin-top:8px">${['moderador', 'colaborador', 'participante'].map((r) => `<button data-va="${r}" class="${me.role === r ? 'on' : ''}">${ROLES[r]}</button>`).join('')}</div>
     <p class="small muted" style="margin:6px 2px 14px">Para ver lo que ven ellos. Solo cambia en este teléfono; sigues siendo moderador y puedes volver cuando quieras.</p>` : ''}
     <label class="l small muted">Tu nombre</label><div class="send"><input id="acName" maxlength="40" value="${esc(me.name)}"><button id="acSave">Guardar</button></div>
+    <label class="l" style="margin-top:14px">Mi forma de ver las listas</label>
+    <div class="tabs" id="acVer" style="margin-top:8px">${VER_MODOS.map(([k, n]) => `<button data-ver="${k}" class="${(verPref() || 'lista') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="small muted" style="margin:-8px 2px 0">Las listas enviadas se abren así en este teléfono. Las que estás armando se abren completas.</p>
     <label class="l" style="margin-top:14px">Apariencia</label>
     <div class="tabs" id="acTheme" style="margin-top:8px">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, n]) => `<button data-th="${k}" class="${theme() === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <button class="date-row" id="acLite" role="switch" aria-checked="${isLite()}" style="margin-top:12px"><span class="d">${ic('zap')}</span><span class="t"><b>Modo ligero</b><small>Más rápido en teléfonos antiguos (menos efectos)${liteSetting() === 'auto1' ? ' · se activó solo' : ''}</small></span><span class="switch${isLite() ? ' on' : ''}"><i></i></span></button>
@@ -5245,6 +5404,7 @@ function viewAccount() {
     if (p.length < 6) { shake($('acPass')); toast('Mínimo 6 caracteres'); return; }
     try { await busy($('acPassOk'), api.changePassword(p)); $('acPass').value = ''; toast('✓ Contraseña cambiada'); } catch (e) { shake($('acPass')); toast(authError(e)); }
   };
+  $('acVer').onclick = (e) => { const b = e.target.closest('[data-ver]'); if (!b) return; setVerPref(b.dataset.ver); haptic(); $('acVer').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
   $('acTheme').onclick = (e) => { const b = e.target.closest('[data-th]'); if (!b) return; setTheme(b.dataset.th, e); $('acTheme').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
   if ($('acDemo')) $('acDemo').onclick = (e) => {
     const b = e.target.closest('[data-r]');
