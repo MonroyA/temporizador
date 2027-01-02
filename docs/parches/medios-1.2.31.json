@@ -1,11 +1,23 @@
 {
     "version":  "1.2.31",
-    "n":  1,
+    "n":  2,
     "archivos":  [
                      {
                          "nombre":  "escritorio.html",
-                         "sha256":  "1fd8acf18252d23e2ed3a09dd0aaee31fea42fbd4cd23b097b7ec72b8b5375b3"
+                         "sha256":  "9240b8f5231079c54f3d135d108b556271d13e40d600e73e27b37a104a5f3a0f"
+                     },
+                     {
+                         "nombre":  "saludo-2027.js",
+                         "sha256":  "84ca552e7c0b7969d8d7d8a9f57b9cf0d6f7abb669a30934cf83cb8bfaf78dd1"
+                     },
+                     {
+                         "nombre":  "loop-2027.js",
+                         "sha256":  "14b7fc9b8b8efeb4b1bdf8023070e6acd3f745f048db3e03429a7f2b65a5d135"
+                     },
+                     {
+                         "nombre":  "anuncios.js",
+                         "sha256":  "de5482594dcb1260cc47ba46c5dbd4092ffb2cb5131a79082c1bf77e4ce6b0c8"
                      }
                  ],
-    "fecha":  "2026-12-28T17:52:01"
+    "fecha":  "2027-01-02T00:40:06"
 }
